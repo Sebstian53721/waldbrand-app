@@ -2660,7 +2660,7 @@ Auftrag vom 25.12.2026, Antwort „Knöpfe freilegen“.
 | Knopfhöhe im Querformat | 44 statt 48 px, Schrift 13 statt 14 px. Dafür meist zwei statt drei Zeilen | `[A]` |
 | Quellenangabe | vollständig, auf der kleinen Karte in 11 px Schrift | `[A]` |
 | Zu wenig Platz für alles | Die Werkzeugleiste liegt vor dem eingeklappten Windfeld. Leiste einklappen gibt es frei | `[A]` |
-| „manuell überschrieben“ | ist immer ganz zu sehen. Bei manuellem Wind liegt das eingeklappte Windfeld deshalb vor der Leiste | Sicherheitsvorgabe, Umsetzung `[A]` |
+| „manuell überschrieben“ | soll immer ganz zu sehen sein (Richtigstellung in „Neu in 0.9.17“: auf dem iPhone SE war sie es nicht). Bei manuellem Wind liegt das eingeklappte Windfeld deshalb vor der Leiste | Sicherheitsvorgabe, Umsetzung `[A]` |
 | Fortschritt der Neuberechnung | eigenes Kästchen neben dem Windfeld, auf dem Handy quer links davon, nicht höher als das flachste Feld | `[A]` |
 | Kurztext im eingeklappten Feld | ohne „(manuell)“, das sagt die rote Marke daneben. Sonst wüchse das Feld beim Drehen um eine Zeile | `[A]` |
 
@@ -2703,3 +2703,40 @@ Beispiele nach der Prognose, freier Anteil des am stärksten verdeckten Knopfs, 
   „Werkzeuge“ und der Klappknopf des Windfelds sind frei.
 - **1400 × 780:** Beim Zeichnen braucht die Leiste eine Zeile mehr (172 statt 112 px), weil der Ebenenschalter Platz bekommt.
 - Nachgestellte Fenstergrößen, keine echten Geräte und kein anderer Browser. Eingeblendete Browserleisten verkleinern die Karte weiter.
+
+# Neu in 0.9.17: Werkzeugleiste startet auf dem Handy eingeklappt
+
+Festlegung vom 25.12.2026, Antwort „Leiste einklappen“. Sie ändert für das Handy die Voreinstellung „ausgeklappt“ vom 29.11.2026.
+
+**Richtigstellung zu 0.9.16:** „manuell überschrieben“ war dort nicht in allen Größen frei. Nach dem Antippen eines Werkzeugs behält die
+Leiste den Fokus und lag dann vor dem Windfeld. Auf dem iPhone SE (320 × 568 und 568 × 320) war die Marke bei offener Leiste zu 0 %
+sichtbar. Die damalige Messung löste die Knöpfe ohne Fokus aus und sah das nicht. Jetzt hebt nur noch die Suche die Leiste an. Nachgemessen
+mit echten Fingertipps auf 6 Handygrößen und mit Fokus auf der Leiste in 41 PC- und Tablet-Größen: überall ganz frei.
+
+| Regel | Wert | Status |
+|---|---|---|
+| Handy | Fenster beim Laden höchstens 520 px breit oder hoch | `[A]`, wie seit 0.9.10 |
+| Start | jedes Mal eingeklappt, das Öffnen wird auf dem Handy nicht gemerkt | Festlegung, Umsetzung `[A]` |
+| Von selbst einklappen | nach fertiger Brandfläche, Zündpunkt, Entnahmestelle und nach „Auf Lage zoomen“ | `[A]` |
+| Offen bleiben | nach „Abbrechen“ und „Fläche löschen“, weil meist ein weiterer Knopf folgt | `[A]` |
+| Nur eines offen | Werkzeugleiste, Windfeld oder Legende. Das Zuklappen dadurch wird nicht als Wahl gespeichert | `[A]` |
+
+Freie Kartenfläche beim Start (Anteil des Kartenfensters):
+
+| Handy | 0.9.16 | 0.9.17 |
+|---|---|---|
+| 320 × 568 (iPhone SE) | 42 % | 54 % |
+| 360 × 640 | 42 % | 59 % |
+| 412 × 915 | 61 % | 76 % |
+| 568 × 320 | 26 % | 48 % |
+| 740 × 360 | 51 % | 65 % |
+
+**Grenzen**
+
+- **iPhone SE:** Bei manuellem Wind ist die Zoomtaste „−“ aus dem Kartenfenster geschoben (wie in 0.9.16), Zoomen geht mit zwei Fingern.
+  Der Klappknopf des Windfelds ist bei offener Leiste zu rund 80 % frei. Quer ist bei offener Legende die Windscheibe zu 60 % frei.
+- **Handy quer mit manuellem Wind:** Die offene Legende ist nur rund 65 bis 90 px hoch. „Konturen“ und „Raster 25 m“ erreicht man durch Rollen.
+- **Hinweis „Die Lage setzt sich … fort“ quer:** bei offener Legende oder offenem Windfeld und manuellem Wind am Rand bis 9 % verdeckt,
+  auf 568 × 320 bis 40 %.
+- **Während der Neuberechnung** liegt das Fortschrittskästchen kurz auf Teilen von Hinweis, Zoom oder Knöpfen, auf dem iPhone SE am meisten.
+- Nachgestellte Fenstergrößen in Chromium, keine echten Geräte und kein anderer Browser.

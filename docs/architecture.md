@@ -321,6 +321,9 @@ Auftrag vom 25.12.2026. Messwerte: [assumptions.md](assumptions.md), Abschnitt �
 | Kleine Karte | Klasse `karte-klein` nach **Kartenbreite** | `@media` nach Fensterbreite, `@container` | Neben dem Bedienteil ist die Karte 440 px schmaler als das Fenster. `@container` verlangt Größen-Containment, das in den Ausdruck eingreift. |
 | Während des Ziehens am Windpfeil | keine Neuberechnung, erst nach dem Loslassen | sofort | Der Pfeil darf nicht unter dem Finger wegrutschen. |
 | Zu wenig Platz | Leiste (z 800) vor dem eingeklappten Windfeld (z 750), offenes Windfeld (z 1000) davor | Windfeld immer oben | Beide lassen sich einklappen, und der jeweils nötige Klappknopf bleibt erreichbar. |
+| Leiste auf dem Handy (0.9.17) | startet zu, Klasse `offen` an `.maptools`; das CSS blendet die Knöpfe schon vor `app.js` aus | gemerkter Zustand, Overlay-Menü | Kein Aufblitzen funktionsloser Knöpfe, die Karte ist sofort frei. |
+| Nur eines offen (0.9.17) | `nurEinesOffen()` klappt auf dem Handy die beiden anderen zu, ohne zu speichern | Felder kleiner machen | Für zwei offene Felder reicht die Karte nicht. |
+| Ebene bei der Suche (0.9.17) | `.maptools:has(…)` nur bei Suchfeld, Trefferliste oder Trefferkarte auf z 1001 | `:focus-within` für die ganze Leiste | Der Fokus auf einem Werkzeugknopf hob die Leiste über „manuell überschrieben“. |
 | Manueller Wind | eingeklapptes Windfeld wieder vor der Leiste (z 1000) | Marke an den unteren Rand, Marke in die Leiste | „manuell überschrieben“ muss immer zu sehen sein. Am unteren Rand läge sie auf dem Handy quer auf der Quellenangabe. |
 | Fortschritt der Neuberechnung | **neben** dem Windfeld (`.wb-wind-progress`, absolut am Bedienelement) | im Feld (bis 0.9.15), im Klappknopf | Im Feld machte er es rund 65 px höher: Der Pfeil wanderte, auf dem Handy geriet die Marke unter die Knöpfe. Im Klappknopf könnte ein Tippen zum Öffnen die Rechnung abbrechen. |
 

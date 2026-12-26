@@ -133,6 +133,19 @@
   .leaflet-bottom.leaflet-left .leaflet-control-scale { grid-column: 2; grid-row: 2; }
   .leaflet-control .wb-wind { max-height: calc(64vh - 160px); }
 }
+/* 0.9.17 Handy, Karte unter 520 px breit (hoch, oder quer neben dem Bedienteil), Legende offen: Daneben passt vom Windfeld nur die Scheibe mit
+   dem Kurztext, die Legende bekommt den Rest. Bis 0.9.16 lag das Feld auf der Legende und verdeckte „Konturen“. Der Klappknopf fehlt so
+   lange, die Legende hat ihren eigenen. */
+@media screen and (max-height: 520px) and (min-width: 861px) { .leaflet-control .wb-wind:not(.collapsed) { width: 176px; font-size: 12px; } } /* wie hoch; sonst auf der Legende */
+@media screen and (max-width: 520px), screen and (max-height: 520px) and (min-width: 861px) {
+  .mapwrap:has(.legend:not(.collapsed)) .flach .wb-wind.collapsed { width: 88px; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px; font-size: 11px; }
+  .mapwrap:has(.legend:not(.collapsed)) .flach .wb-wind.collapsed :is(.wb-wind-dial, .wb-wind-label) { grid-column: 1; grid-row: auto; }
+  .mapwrap:has(.legend:not(.collapsed)) .flach .wb-wind.collapsed .wb-wind-svg { width: 74px; }
+  .mapwrap:has(.legend:not(.collapsed)) .flach .wb-wind.collapsed .wb-wind-label { line-height: 1.15; text-align: center; }
+  .mapwrap:has(.legend:not(.collapsed)) .flach .wb-wind.collapsed .wb-wind-toggle { display: none; }
+  .mapwrap:has(.legend:not(.collapsed)) .flach .wb-wind.collapsed .wb-wind-flag { top: auto; bottom: calc(100% - 4px); left: -1px; right: -1px; padding: 1px 0; font-size: 11px; line-height: 1.2; white-space: normal; text-align: center; }
+}
+@media screen and (max-width: 520px) { .legend:not(.collapsed) { max-width: min(250px, calc(100% - 112px)); } }
 /* Handy quer: Die Karte ist nur rund 58vh hoch. Zoom und Maßstab links, Windfeld rechts daneben an der Legende
    (links lägen darunter die Werkzeugknöpfe). */
 @media (max-height: 520px) and (min-width: 521px) {

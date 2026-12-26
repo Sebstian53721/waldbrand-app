@@ -106,6 +106,22 @@ async function ack(pg) {
   await pg.check("#chk-ack");
   await pg.click("#btn-ack");
 }
+/** Im Browser: Welche Bedienelemente der Karte sind sichtbar, aber nicht vollständig frei? (0.9.16, 0.9.17) */
+const freiHelfer = () => {
+  const LEISTE = ".maptools button, #sx-input", HINWEISE = ", #map-offview, #map-modus", ECKEN = ", .leaflet-control-zoom a, #btn-legend-toggle, .leaflet-control-layers-toggle", WIND = ", #wb-wind-toggle, .leaflet-control-scale-line";
+  /** Alles, was sichtbar, aber nicht vollständig frei ist. umfang: "leiste" (nur Knöpfe), "ohneWind" oder "alles" */
+  window.__verdeckt = (umfang = "alles") => {
+    const aus = [];
+    for (const e of document.querySelectorAll(LEISTE + (umfang === "leiste" ? "" : HINWEISE + ECKEN) + (umfang === "alles" ? WIND : ""))) {
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      let frei = 0;
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const t = document.elementFromPoint(r.left + 3 + ((r.width - 6) * i) / 4, r.top + 3 + ((r.height - 6) * j) / 2); if (t && (e.contains(t) || (e.id === "sx-input" && t.closest(".sx-field")) || (e.id === "wb-wind-toggle" && t.id === "wb-wind-flag"))) frei++; } // Die Marke klappt wie der Knopf
+      if (frei < 15) aus.push(`${e.id || e.className.toString().split(" ")[0]} ${Math.round(frei / 0.15)} %`);
+    }
+    return aus;
+  };
+  window.__leiste = () => [...document.querySelectorAll("#maptools-btns .tool")].filter((e) => e.offsetWidth).map((e) => e.id);
+  };
 const page = await newPage();
 
 try {
@@ -3419,7 +3435,8 @@ try {
   });
   const start = async (width, height, touch) => { const pg = await newPage({ touch }); await pg.setViewportSize({ width, height }); await ack(pg); await pg.waitForTimeout(400); return pg; };
   const zeilen = [];
-  for (const [b, h] of [[390, 780], [360, 640], [844, 390], [667, 375], [932, 430]]) { const pg = await start(b, h); zeilen.push([`${b}x${h}`, await lageM(pg)]); await pg.context().close(); }
+  // seit 0.9.17 startet auf dem Handy auch die Werkzeugleiste eingeklappt (eigener Abschnitt); hier geöffnet, damit alle Knöpfe geprüft werden
+  for (const [b, h] of [[390, 780], [360, 640], [844, 390], [667, 375], [932, 430]]) { const pg = await start(b, h); await pg.click("#btn-tools-toggle"); await pg.waitForTimeout(200); zeilen.push([`${b}x${h}`, await lageM(pg)]); await pg.context().close(); }
   check("0.9.10 Handy hoch und quer: Windfeld und Legende starten eingeklappt, kein Bedienelement ist verdeckt",
     zeilen.every(([, z]) => !z.wind && !z.legende && !z.verdeckt.length && z.inKarte && z.gespeichert.every((v) => v === null)), zeilen.map(([n, z]) => `${n}: ${z.verdeckt.join(" ") || "frei"}`).join("; "));
   // 0.9.11 (Festlegung Auftraggeber 24.12.2026 „Auf Tablet einklappen“): Tablet = Finger als Hauptzeiger oder Fenster bis 1200 px
@@ -4232,21 +4249,7 @@ try {
   await pg.evaluate((j) => window.__wb.injectOsm(j, "Testdaten (synthetisch)"), fallenOsm(la0, lo0));
   await pg.evaluate(() => { document.querySelector("#btn-wx-sample").click(); window.__wb.run(); });
   await pg.waitForFunction(() => { const s = window.__wb.state; return s.run && s.sug && s.sa; }, null, { timeout: 60000 });
-  await pg.evaluate(() => {
-    const LEISTE = ".maptools button, #sx-input", HINWEISE = ", #map-offview, #map-modus", ECKEN = ", .leaflet-control-zoom a, #btn-legend-toggle, .leaflet-control-layers-toggle", WIND = ", #wb-wind-toggle, .leaflet-control-scale-line";
-    /** Alles, was sichtbar, aber nicht vollständig frei ist. umfang: "leiste" (nur Knöpfe), "ohneWind" oder "alles" */
-    window.__verdeckt = (umfang = "alles") => {
-      const aus = [];
-      for (const e of document.querySelectorAll(LEISTE + (umfang === "leiste" ? "" : HINWEISE + ECKEN) + (umfang === "alles" ? WIND : ""))) {
-        const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
-        let frei = 0;
-        for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const t = document.elementFromPoint(r.left + 3 + ((r.width - 6) * i) / 4, r.top + 3 + ((r.height - 6) * j) / 2); if (t && (e.contains(t) || (e.id === "sx-input" && t.closest(".sx-field")) || (e.id === "wb-wind-toggle" && t.id === "wb-wind-flag"))) frei++; } // Die Marke klappt wie der Knopf
-        if (frei < 15) aus.push(`${e.id || e.className.toString().split(" ")[0]} ${Math.round(frei / 0.15)} %`);
-      }
-      return aus;
-    };
-    window.__leiste = () => [...document.querySelectorAll("#maptools-btns .tool")].filter((e) => e.offsetWidth).map((e) => e.id);
-  });
+  await pg.evaluate(freiHelfer);
   const stelle = async (w, h) => {
     await pg.setViewportSize({ width: w, height: h });
     // Klappzustände wie nach dem Öffnen auf diesem Gerät: Handy beide zu, Fenster bis 1200 px nur das Windfeld zu
@@ -4353,6 +4356,117 @@ try {
   await pg.context().close();
 } catch (e) {
   check("Testablauf 0.9.16 Bedienelemente der Karte", false, e.message);
+}
+
+// ------------------------------------------------------------------ 0.9.17 Handy: Werkzeugleiste startet eingeklappt
+// Festlegung Auftraggeber 25.12.2026 „Leiste einklappen“. Bedient wird mit echten Fingertipps: Anders als click() im Skript setzen sie den
+// Fokus, und daran hing ein Fehler (Marke „manuell überschrieben“ auf dem iPhone SE unter der Leiste).
+try {
+  const { fallenOsm } = await import("./synth-osm.mjs");
+  const la0 = 50.8045, lo0 = 7.3405;
+  const handy = async (width, height, speicher = {}) => {
+    const pg = await newPage({ touch: true }); await pg.setViewportSize({ width, height });
+    await pg.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, speicher);
+    await ack(pg); await pg.evaluate(freiHelfer); await pg.waitForTimeout(300); return pg;
+  };
+  const zustand = (pg) => pg.evaluate(() => { const auf = (id) => document.getElementById(id).getAttribute("aria-expanded") === "true"; return [auf("btn-tools-toggle"), auf("wb-wind-toggle"), auf("btn-legend-toggle")].map((x) => (x ? "auf" : "zu")).join(" "); });
+  const tipp = async (pg, q) => { await pg.tap(q); await pg.waitForTimeout(150); };
+  const lage = async (pg) => { // Brandfläche, Wetter, Prognose, Kartenausschnitt wie in 0.9.16: Der Randhinweis ist zu sehen
+    await pg.evaluate(() => window.__wb.demReady());
+    await pg.evaluate((p) => window.__wb.setPolygon(p), Array.from({ length: 12 }, (_, k) => [la0 + (60 / 111195) * Math.cos((k / 6) * Math.PI), lo0 + (60 / (111195 * Math.cos((la0 * Math.PI) / 180))) * Math.sin((k / 6) * Math.PI)]));
+    await pg.evaluate((j) => window.__wb.injectOsm(j, "Testdaten (synthetisch)"), fallenOsm(la0, lo0));
+    await pg.evaluate(() => { document.querySelector("#btn-wx-sample").click(); window.__wb.run(); });
+    await pg.waitForFunction(() => { const s = window.__wb.state; return s.run && s.sug && s.sa; }, null, { timeout: 60000 });
+    await pg.evaluate(([la, lo]) => window.__wb.map.setView([la, lo], 16, { animate: false }), [la0, lo0]); await pg.waitForTimeout(250);
+  };
+
+  // 1) Start: eingeklappt, auch wenn eine ältere Fassung „offen“ gespeichert hat; „Werkzeuge“ steht als Wort da, alles ist frei
+  const starts = await Promise.all([[390, 780], [360, 640], [320, 568], [430, 860], [844, 390], [667, 375], [932, 430]].map(async ([w, h], k) => {
+    const pg = await handy(w, h, k % 2 ? { wb_tools_open: "true" } : {});
+    const r = { n: `${w}x${h}`, zu: await zustand(pg), ...(await pg.evaluate(() => { const k = document.getElementById("btn-tools-toggle").getBoundingClientRect(), t = document.querySelector(".tool-toggle-txt"); return { wort: t.offsetWidth > 40 && t.innerText, hoch: Math.round(k.height), suche: document.getElementById("sx-input").offsetWidth, leiste: window.__leiste().length, verdeckt: window.__verdeckt() }; })) };
+    await pg.context().close(); return r;
+  }));
+  check("0.9.17 Handy: Werkzeugleiste startet eingeklappt, auch mit „offen“ aus einer älteren Fassung; „Werkzeuge“ steht als Wort da, nichts ist verdeckt",
+    starts.every((s) => s.zu === "zu zu zu" && s.wort === "Werkzeuge" && s.hoch >= 44 && s.suche >= 130 && s.leiste === 0 && !s.verdeckt.length), starts.map((s) => `${s.n}: ${s.zu}, Knopf ${s.hoch} px, Suchfeld ${s.suche} px, ${s.verdeckt.join(" ") || "frei"}`).join("; "));
+
+  // 2) Beim Laden stehen auf dem Handy keine Knöpfe da, die noch nichts tun und dann wegklappen; am PC wie bisher
+  const laden = await Promise.all([[390, 780], [1280, 800]].map(async ([width, height]) => {
+    const pg = await newPage(); await pg.setViewportSize({ width, height });
+    await pg.route("**/js/app.js*", (r) => r.abort("blockedbyclient"));
+    await pg.goto("http://localhost:8099/", { waitUntil: "load" }); await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => [document.getElementById("btn-draw").offsetWidth > 0, !!window.__wb]); await pg.context().close(); return r;
+  }));
+  check("0.9.17: Bis app.js läuft, zeigt das Handy die eingeklappte Leiste, der PC die offene", JSON.stringify(laden) === "[[false,false],[true,false]]", JSON.stringify(laden));
+
+  // 3) Ganzer Ablauf mit dem Finger: Nach fertiger Eingabe klappt die Leiste ein, nach dem Abbrechen und „Fläche löschen“ bleibt sie offen
+  const pg = await handy(390, 780);
+  const status0 = await pg.locator("#poly-status").innerText();
+  await tipp(pg, "#btn-tools-toggle");
+  const offen = await pg.evaluate(() => [window.__leiste().join(), window.__verdeckt().join()]);
+  check("0.9.17 Handy: Tippen auf „Werkzeuge“ zeigt alle fünf Knöpfe frei; der Hinweis im Bedienteil nennt diesen Weg",
+    offen[0] === "btn-draw,btn-point,btn-clear,btn-addwater,btn-fit" && !offen[1] && /„Werkzeuge“.*„Brandfläche zeichnen“/.test(status0), JSON.stringify([offen, status0]));
+  const k = await pg.locator("#map").boundingBox(), aufKarte = async (x, y) => { await pg.touchscreen.tap(k.x + x, k.y + y); await pg.waitForTimeout(350); }; // länger als der Doppeltipp-Zoom
+  const ablauf = {};
+  await tipp(pg, "#btn-draw"); ablauf.zeichnen = await zustand(pg);
+  for (const [x, y] of [[250, 200], [330, 200], [330, 260]]) await aufKarte(x, y);
+  await tipp(pg, "#btn-finish"); ablauf.fertig = [await zustand(pg), await pg.evaluate(() => (window.__wb.state.poly || []).length)];
+  await tipp(pg, "#btn-tools-toggle"); await tipp(pg, "#btn-point"); await tipp(pg, "#btn-point"); ablauf.abbruch = await zustand(pg);
+  await tipp(pg, "#btn-point"); await aufKarte(300, 220); ablauf.zuendpunkt = [await zustand(pg), await pg.evaluate(() => !!window.__wb.state.polyCircle)];
+  await tipp(pg, "#btn-tools-toggle"); await tipp(pg, "#btn-clear"); ablauf.geloescht = [await zustand(pg), await pg.evaluate(() => window.__wb.state.poly)];
+  await tipp(pg, "#btn-addwater"); await aufKarte(300, 240); ablauf.entnahme = [await zustand(pg), await pg.evaluate(() => window.__wb.state.manualWater.length)];
+  await pg.keyboard.press("Escape"); await pg.evaluate(() => document.querySelectorAll(".modal:not([hidden]) .modal-close, .modal:not([hidden]) [data-close]").forEach((e) => e.click())); await pg.waitForTimeout(150);
+  ablauf.speicher = await pg.evaluate(() => localStorage.getItem("wb_tools_open"));
+  check("0.9.17 Handy: Zeichnen, Zündpunkt und Entnahmestelle klappen die Leiste danach ein, Abbrechen und „Fläche löschen“ nicht; gemerkt wird nichts",
+    JSON.stringify(ablauf) === JSON.stringify({ zeichnen: "auf zu zu", fertig: ["zu zu zu", 3], abbruch: "auf zu zu", zuendpunkt: ["zu zu zu", true], geloescht: ["auf zu zu", null], entnahme: ["zu zu zu", 1], speicher: null }), JSON.stringify(ablauf));
+  await pg.context().close();
+
+  // 4) Offen ist immer nur eines. Das Zuklappen ändert den gespeicherten Zustand von Windfeld und Legende nicht.
+  const pe = await handy(390, 780, { wb_wind_open: "1", wb_legend_open: "true" });
+  const eines = [await zustand(pe)];
+  for (const q of ["#btn-tools-toggle", "#wb-wind-toggle", "#btn-legend-toggle", "#btn-tools-toggle", "#btn-legend-toggle", "#btn-legend-toggle"]) { await tipp(pe, q); eines.push(await zustand(pe)); }
+  const gemerkt = await pe.evaluate(() => [localStorage.getItem("wb_wind_open"), localStorage.getItem("wb_legend_open")].join());
+  check("0.9.17 Handy: Offen ist immer nur eines, Werkzeugleiste, Windfeld oder Legende; das Zuklappen wird nicht als Wahl gespeichert",
+    eines.join("|") === "zu auf zu|auf zu zu|zu auf zu|zu zu auf|auf zu zu|zu zu auf|zu zu zu" && gemerkt === "1,false", JSON.stringify([eines, gemerkt]));
+  await pe.context().close();
+
+  // 5) Nach der Prognose: jeder Zustand frei. SICHERHEITSRELEVANT: Bei manuellem Wind ist die Marke immer ganz zu sehen, auch nach dem Tippen
+  // auf „Werkzeuge“ und bei offener Legende. iPhone SE (320 × 568, 568 × 320): Dort hat nicht alles Platz, geprüft wird die Marke.
+  const mitLage = await Promise.all([[390, 780], [360, 640], [667, 375], [915, 412], [320, 568], [568, 320]].map(async ([w, h]) => {
+    const p = await handy(w, h); await lage(p);
+    const r = { n: `${w}x${h}`, v: [], marke: [] }, nimm = async (was) => { const v = (await p.evaluate(() => window.__verdeckt())).filter((x) => !/scale-line/.test(x)); if (v.length) r.v.push(`${was}: ${v.join(", ")}`); }; // der Maßstab ist nur Anzeige
+    r.hinweis = await p.evaluate(() => document.getElementById("map-offview").offsetHeight > 0);
+    await nimm("Prognose");
+    for (const [q, was] of [["#wb-wind-toggle", "Windfeld"], ["#btn-legend-toggle", "Legende"], ["#btn-tools-toggle", "Leiste"]]) { await tipp(p, q); await nimm(was); }
+    await tipp(p, "#btn-tools-toggle");
+    const marke = () => p.evaluate(() => { const e = document.getElementById("wb-wind-flag"), b = e.getBoundingClientRect(); let n = 0; for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if (e.contains(document.elementFromPoint(b.left + 2 + ((b.width - 4) * i) / 4, b.top + 2 + ((b.height - 4) * j) / 2))) n++; return [e.dataset.on, n]; });
+    await p.evaluate(() => window.__wb.setWindOverride(window.Windrose.setDirection(window.Windrose.emptyOverride(), 200))); await p.waitForTimeout(200); r.marke.push(await marke());
+    for (const q of ["#btn-tools-toggle", "#btn-draw", "#btn-draw", "#btn-legend-toggle"]) { await tipp(p, q); r.marke.push(await marke()); }
+    if (w > 320 && h > 320) {
+      // Handy quer mit manuellem Wind: Die Legende ist nur rund 65 px hoch, die beiden Knöpfe erreicht man durch Rollen
+      if (h < 400) { await p.evaluate(() => document.querySelector(".lg-btn").scrollIntoView({ block: "center" })); await p.waitForTimeout(150); }
+      const v = await p.evaluate(() => [".lg-btn[data-mode=kontur]", ".lg-btn[data-mode=raster]"].filter((q) => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return ![.05, .5, .95].every((a) => e.contains(document.elementFromPoint(b.left + b.width * a, b.top + b.height / 2))); })); if (v.length) r.v.push(`Legende bei manuellem Wind: ${v.join(", ")}`); }
+    await p.context().close(); return r;
+  }));
+  check("0.9.17 Handy mit Lage: eingeklappt und mit geöffnetem Windfeld, Legende oder Leiste ist alles frei, der Randhinweis steht neben dem Windfeld",
+    mitLage.every((r) => r.hinweis && (/^320|^568/.test(r.n) || !r.v.length)), mitLage.map((r) => `${r.n}: ${r.v.join("; ") || "frei"}`).join(" | "));
+  check("0.9.17 Handy: „manuell überschrieben“ ist nach echten Fingertipps auf Leiste, Zeichnen und Legende ganz frei, auch auf dem iPhone SE",
+    mitLage.every((r) => r.marke.length === 5 && r.marke.every(([an, n]) => an === "1" && n === 15)), mitLage.map((r) => `${r.n}: ${r.marke.map((m) => m[1]).join(" ")}`).join("; "));
+
+  // 6) „Auf Lage zoomen“ aus der Leiste gibt die Karte frei
+  const pz = await handy(390, 780); await lage(pz);
+  await tipp(pz, "#btn-tools-toggle"); await tipp(pz, "#btn-fit"); await pz.waitForTimeout(500);
+  const gezoomt = [await zustand(pz), await pz.evaluate(() => document.getElementById("map-offview").hidden)];
+  // 7) Suche: Das Feld wird beim Tippen breiter, Treffer und Karte zum Treffer gehen über die ganze Breite; der Pfeil bleibt antippbar
+  const breite = () => pz.evaluate(() => { const b = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)]; }; return { feld: b(".sx-field"), liste: b("#sx-list"), karte: b("#sx-card"), wort: document.querySelector(".tool-toggle-txt").offsetWidth > 0 }; });
+  const b0 = await breite(); await tipp(pz, "#sx-input"); await pz.fill("#sx-input", "Winterscheid"); await pz.waitForSelector('#sx-list [role="option"]', { timeout: 15000 }); await pz.waitForTimeout(200);
+  const b1 = await breite(); await tipp(pz, '#sx-list [role="option"]'); await pz.waitForTimeout(500); const b2 = await breite();
+  await tipp(pz, "#btn-tools-toggle"); const nachSuche = await zustand(pz);
+  check("0.9.17 Handy: „Auf Lage zoomen“ klappt die Leiste ein und zeigt die Lage", gezoomt.join() === "zu zu zu,true", gezoomt.join());
+  check("0.9.17 Handy: Suchfeld wird beim Tippen breiter, Treffer und Trefferkarte gehen über die ganze Breite, „Werkzeuge“ bleibt antippbar",
+    b0.wort && !b1.wort && b1.feld[1] - b0.feld[1] >= 60 && b1.liste[0] === 8 && b1.liste[1] === 382 && b1.liste[2] - b1.feld[3] >= 0 && b1.liste[2] - b1.feld[3] <= 8 && b2.karte[0] === 8 && b2.karte[1] === 382 && nachSuche === "auf zu zu", JSON.stringify([b0, b1, b2, nachSuche]));
+  await pz.context().close();
+} catch (e) {
+  check("Testablauf 0.9.17 Werkzeugleiste auf dem Handy", false, e.message);
 }
 
 // Die CSP-Meldungen stammen aus der GEWOLLTEN Gegenprobe in Abschnitt 0.9.3 (C): ein nicht

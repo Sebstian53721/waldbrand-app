@@ -114,7 +114,7 @@
   </ul>
   <h3>Löschen</h3>
   <ul>
-    <li><b>„Fläche löschen“</b> (Werkzeugleiste auf der Karte): entfernt Brandfläche, Prognose und Vorschläge.</li>
+    <li><b>„Fläche löschen“</b> (auf der Karte unter „Werkzeuge“): entfernt Brandfläche, Prognose und Vorschläge.</li>
     <li><b>„Protokoll leeren“</b> (Reiter „Protokoll“, zweimal tippen): entfernt alle Protokolleinträge.</li>
     <li><b>„Mitgelieferte Liste laden“</b> (Reiter „Fahrzeuge“): verwirft eine importierte Fahrzeugliste.</li>
     <li>Alles auf einmal: Websitedaten dieser Seite im Browser löschen.</li>
@@ -468,9 +468,9 @@
     // 0.9.1: Beim Zeichnen muss die Werkzeugleiste offen BLEIBEN – „Letzten Punkt entfernen“ und
     // „Fläche fertig“ liegen im klappbaren Block. Sie wird deshalb aufgeklappt und das Einklappen
     // so lange gesperrt; sonst verschwände „Fläche fertig“ mitten im Zeichnen und man käme aus dem
-    // Modus nicht mehr heraus. Der GESPEICHERTE Zustand bleibt unberührt und gilt wieder, sobald
+    // Modus nicht mehr heraus. Der von Hand GEWÄHLTE Zustand bleibt unberührt und gilt wieder, sobald
     // der Zeichenmodus endet. 0.9.16: gilt für alle Kartenmodi, abgebrochen wird über den blauen Knopf.
-    setToolsOpen(!!m || store.get("wb_tools_open", true) !== false, false);
+    setToolsOpen(!!m || toolsGewaehlt, false);
     toolsToggle.disabled = !!m;
     if (m) toolsToggle.title = "Bis zum Ende der Eingabe bleibt die Werkzeugleiste offen (Abbrechen: blauer Knopf)";
     $("btn-draw").classList.toggle("active", m === "poly");
@@ -488,6 +488,12 @@
     if (m) mapwrap.dataset.modus = m; else delete mapwrap.dataset.modus;
     kartenPlatz(); // andere Knöpfe, anderer Hinweis
     map.getContainer().style.cursor = m ? "crosshair" : "";
+  }
+
+  /** Eingabe auf der Karte abgeschlossen, nicht abgebrochen. Auf dem Handy klappt die Leiste dabei ein (0.9.17): Jetzt zählt die Karte. */
+  function eingabeFertig() {
+    if (KLEINER_SCHIRM) toolsGewaehlt = false;
+    setMode(null);
   }
 
   function drawTmp() {
@@ -529,7 +535,7 @@
 
   function drawPoly() {
     polyLayer.clearLayers();
-    if (!S.poly) { $("poly-status").textContent = "Noch keine Fläche. „Brandfläche zeichnen“ und Punkte auf der Karte antippen."; return; }
+    if (!S.poly) { $("poly-status").textContent = "Noch keine Fläche. Auf der Karte unter „Werkzeuge“: „Brandfläche zeichnen“ wählen und Punkte antippen."; return; }
     L.polygon(S.poly, { color: "#ff1a0d", weight: 4, fillColor: "#ff1a0d", fillOpacity: 0.35 }).addTo(polyLayer);
     const kreis = S.polyCircle;
     if (kreis) {
@@ -597,14 +603,14 @@
       const r = Number($("sel-radius").value);
       S.polyCircle = { lat: p[0], lon: p[1], r };
       S.poly = circleLatLngs(p[0], p[1], r);
-      setMode(null);
+      eingabeFertig();
       savePoly(`Zündpunkt mit Radius ${r} m gesetzt`);
     } else if (S.mode === "water") {
       const w = { id: `manuell/${Date.now()}`, lat: p[0], lon: p[1], kind: "manuell erfasst", source: "manuell", verified: true };
       S.manualWater.push(w);
       store.set("wb_water_manual", S.manualWater);
       Protocol.add("entnahmestelle", { aktion: "hinzugefügt", ...w });
-      setMode(null);
+      eingabeFertig();
       renderWater(); refreshProtocol();
       waterArtDialog(w.id, true); // 0.9.8: gleich nach der Art fragen; gerechnet wird nach dem Schließen (waterChanged)
     }
@@ -618,11 +624,17 @@
    * übrigen Einstellungen); Voreinstellung: ausgeklappt.
    * Klappt sich beim Zeichnen von selbst auf: „Letzten Punkt entfernen“ und „Fläche fertig“ liegen
    * im eingeklappten Block, sonst käme man aus dem Zeichenmodus nicht mehr heraus.
+   * HANDY (0.9.17, Festlegung Auftraggeber 25.12.2026 „Leiste einklappen“): Sie startet eingeklappt, und zwar jedes Mal. Gemerkt wird
+   * dort nichts: Zum Zeichnen muss man sie öffnen, damit stünde sie ab dem ersten Gebrauch wieder dauerhaft offen. Aus demselben Grund
+   * klappt sie nach fertiger Eingabe wieder ein (eingabeFertig).
    */
+  const leiste = document.querySelector(".maptools"), windCtl = document.querySelector(".wb-wind-ctl");
   const toolsBtns = $("maptools-btns");
   const toolsToggle = $("btn-tools-toggle");
-  let toolsOpen = store.get("wb_tools_open", true) !== false;
+  let toolsOpen = !KLEINER_SCHIRM && store.get("wb_tools_open", true) !== false;
+  let toolsGewaehlt = toolsOpen; // von Hand gewählt; in einem Kartenmodus ist die Leiste unabhängig davon offen
   function applyToolsOpen() {
+    leiste.classList.toggle("offen", toolsOpen); // für css/app.css und css/search.css
     toolsBtns.hidden = !toolsOpen;
     toolsToggle.setAttribute("aria-expanded", toolsOpen ? "true" : "false");
     toolsToggle.title = toolsOpen ? "Werkzeuge einklappen (Karte freigeben; Suchfeld bleibt bedienbar)" : "Werkzeuge ausklappen (Brandfläche, Zündpunkt, Entnahmestelle, Auf Lage zoomen)";
@@ -630,10 +642,15 @@
   function setToolsOpen(open, persist = true) {
     toolsOpen = !!open;
     applyToolsOpen();
-    if (persist) store.set("wb_tools_open", toolsOpen);
+    if (persist) toolsGewaehlt = toolsOpen;
+    if (persist && !KLEINER_SCHIRM) store.set("wb_tools_open", toolsOpen);
     kartenPlatz();
   }
-  toolsToggle.onclick = () => setToolsOpen(!toolsOpen);
+  toolsToggle.onclick = () => {
+    if (!toolsOpen) nurEinesOffen("leiste");
+    setToolsOpen(!toolsOpen);
+  };
+  windCtl.addEventListener("click", () => { if (S.windCtl.isOpen()) nurEinesOffen("wind"); });
   applyToolsOpen();
 
   /*
@@ -647,19 +664,35 @@
   const legendBox = $("legend");
   const legendBody = $("legend-body");
   const legendToggle = $("btn-legend-toggle");
-  let legendOpen = store.get("wb_legend_open", !KLEINER_SCHIRM) !== false;
+  let legendOpen = store.get("wb_legend_open", !KLEINER_SCHIRM) !== false && !(KLEINER_SCHIRM && S.windCtl.isOpen());
   function applyLegendOpen() {
     legendBody.hidden = !legendOpen;
     legendBox.classList.toggle("collapsed", !legendOpen);
     legendToggle.setAttribute("aria-expanded", legendOpen ? "true" : "false");
     legendToggle.title = legendOpen ? "Legende einklappen (Karte freigeben)" : "Legende ausklappen (Farben, Konturen/Raster, Rückzugsflächen, Wasser)";
   }
-  legendToggle.onclick = () => {
-    legendOpen = !legendOpen;
+  function setLegendOpen(open, persist = true) {
+    legendOpen = !!open;
     applyLegendOpen();
-    store.set("wb_legend_open", legendOpen);
+    if (persist) store.set("wb_legend_open", legendOpen);
+  }
+  legendToggle.onclick = () => {
+    if (!legendOpen) nurEinesOffen("legende");
+    setLegendOpen(!legendOpen);
   };
   applyLegendOpen();
+
+  /**
+   * HANDY (0.9.17): Offen ist immer nur eines, Werkzeugleiste, Windfeld oder Legende. Sonst liegt das eine auf den Knöpfen des
+   * anderen, und seit die Leiste eingeklappt startet, sähe man das erst nach dem Öffnen. Das Zuklappen wird nicht gespeichert:
+   * Es ist keine Wahl des Anwenders. In einem Kartenmodus bleibt die Leiste offen, sie trägt „Fläche fertig“.
+   */
+  function nurEinesOffen(dieses) {
+    if (!KLEINER_SCHIRM) return;
+    if (dieses !== "leiste" && toolsOpen && !S.mode) setToolsOpen(false);
+    if (dieses !== "wind") S.windCtl.setOpen(false, false);
+    if (dieses !== "legende") setLegendOpen(false, false);
+  }
 
   /*
    * PLATZ AUF DER KARTE (0.9.16, Auftrag „Knöpfe freilegen“ vom 25.12.2026). Bis 0.9.15 rechneten Windfeld, Legende,
@@ -677,12 +710,13 @@
    */
   const PLATZ = { luecke: 8, marke: 6, windMin: 100, legendeMin: 66, klein: 560 }; // px; marke: „manuell überschrieben“ ragt oben über das flache Feld; 66: Kopfzeile der Legende; klein: Kartenbreite
   const HANDY_QUER = window.matchMedia("(max-height: 520px) and (min-width: 521px)");
-  const leiste = document.querySelector(".maptools"), windCtl = document.querySelector(".wb-wind-ctl"), mapwrap = document.querySelector(".mapwrap");
+  const mapwrap = document.querySelector(".mapwrap");
   const quellenangabe = map.attributionControl.getContainer();
   function kartenPlatz() {
     if (windCtl.querySelector(".dragging")) return; // der Pfeil wird gerade gezogen; nachgeholt nach dem Loslassen
     const klein = HANDY.matches || mapwrap.clientWidth < PLATZ.klein;
     mapwrap.classList.toggle("karte-klein", klein);
+    mapwrap.classList.toggle("wind-offen", S.windCtl.isOpen()); // kleine Karte: Der Randhinweis steht dann neben dem Feld (css/app.css)
     mapwrap.style.setProperty("--quelle-hoch", `${quellenangabe.offsetHeight}px`);
     // Reihenfolge wie auf dem Bildschirm: Das Suchfeld steht vorn (order: -1)
     const teile = [$("sx-box"), ...leiste.querySelectorAll(klein ? ".tool, .leistenhinweis" : ".tool")].filter((e) => e.offsetWidth);
@@ -728,14 +762,18 @@
   $("btn-addwater").onclick = () => setMode(S.mode === "water" ? null : "water");
   // „Auf Lage zoomen“ (0.9.1): bewusster Ersatz für das automatische Einpassen nach jeder
   // Neuberechnung. Nur hier und im Hinweis am Kartenrand setzt die App den Ausschnitt selbst.
-  $("btn-fit").onclick = () => { if (zoomToLage()) Protocol.add("kartenansicht", { text: "Ansicht auf die Lage gesetzt (Knopf)" }), refreshProtocol(); };
+  $("btn-fit").onclick = () => {
+    if (!zoomToLage()) return;
+    if (KLEINER_SCHIRM) setToolsOpen(false); // 0.9.17: sonst liegt die Leiste auf der oberen Hälfte der Lage
+    Protocol.add("kartenansicht", { text: "Ansicht auf die Lage gesetzt (Knopf)" }); refreshProtocol();
+  };
   $("btn-offview-fit").onclick = () => { if (zoomToLage()) Protocol.add("kartenansicht", { text: "Ansicht auf die Lage gesetzt (Hinweis am Kartenrand)" }), refreshProtocol(); };
   // Der Hinweis „Lage setzt sich außerhalb fort“ folgt jedem Verschieben und Zoomen des Anwenders.
   map.on("moveend zoomend", () => updateOffView());
   $("btn-undo").onclick = () => { S.tmpPts.pop(); drawTmp(); };
   $("btn-finish").onclick = () => {
     if (S.tmpPts.length < 3) { $("map-modus").textContent = "Mindestens 3 Punkte setzen."; return; }
-    S.poly = S.tmpPts.slice(); S.tmpPts = []; drawTmp(); setMode(null);
+    S.poly = S.tmpPts.slice(); S.tmpPts = []; drawTmp(); eingabeFertig();
     S.polyCircle = null; // handgezeichnet: Eckpunkte sind hier die einzige Bearbeitungsart (0.9.2 C2)
     savePoly("Brandfläche gezeichnet");
   };
@@ -2680,9 +2718,9 @@
     }
     if (!input || !input.consumers.length) out.push(msg("warn", "Keine Abnehmer: Es sind keine Fahrzeuge für Riegel/Auffanglinie, Flanke oder Objektschutz vorgeschlagen (z. B. keine geeignete Riegelstellung). Ohne Abnehmer gibt es keinen Wasserbedarf zu versorgen."));
     if (input && !input.meta.osm) {
-      out.push(msg("err", "<b>Keine OSM-Daten geladen.</b> Deshalb: <b>keine Entnahmestellen aus OpenStreetMap</b> (Hydranten, Gewässer, Löschwasserbehälter), <b>keine Prüfung der Befahrbarkeit</b> für Beckenstandorte und Zugänge und keine Wald-/Wirtschaftswege im Pendelweg. Es werden <b>keine Entnahmestellen angenommen</b>. Entweder im Reiter „Lage“ (Schritt 3) <b>OSM-Daten laden</b> oder Entnahmestellen mit „Entnahmestelle setzen“ von Hand erfassen."));
+      out.push(msg("err", "<b>Keine OSM-Daten geladen.</b> Deshalb: <b>keine Entnahmestellen aus OpenStreetMap</b> (Hydranten, Gewässer, Löschwasserbehälter), <b>keine Prüfung der Befahrbarkeit</b> für Beckenstandorte und Zugänge und keine Wald-/Wirtschaftswege im Pendelweg. Es werden <b>keine Entnahmestellen angenommen</b>. Entweder im Reiter „Lage“ (Schritt 3) <b>OSM-Daten laden</b> oder Entnahmestellen mit „Entnahmestelle setzen“ (auf der Karte unter „Werkzeuge“) von Hand erfassen."));
     } else if (input && !input.sources.length) {
-      out.push(msg("err", "<b>Keine Entnahmestelle in den Daten.</b> In den geladenen OSM-Daten ist im Rechengebiet keine Entnahmestelle enthalten und es wurde keine von Hand erfasst. Pendelverkehr und Förderstrecke sind damit nicht berechenbar – Entnahmestellen vor Ort klären und mit „Entnahmestelle setzen“ erfassen (Löschwasserkataster, siehe docs/assumptions.md)."));
+      out.push(msg("err", "<b>Keine Entnahmestelle in den Daten.</b> In den geladenen OSM-Daten ist im Rechengebiet keine Entnahmestelle enthalten und es wurde keine von Hand erfasst. Pendelverkehr und Förderstrecke sind damit nicht berechenbar – Entnahmestellen vor Ort klären und mit „Entnahmestelle setzen“ (auf der Karte unter „Werkzeuge“) erfassen (Löschwasserkataster, siehe docs/assumptions.md)."));
     }
     if (input && input.meta.osm && !input.meta.roadCells) out.push(msg("warn", "OSM-Daten enthalten keine befahrbaren Wege im Rechengebiet: Befahrbarkeit der Beckenstandorte nicht geprüft."));
     if (input && !input.meta.dem) out.push(msg("warn", "Kein Geländemodell: Höhenunterschiede der Förderstrecke werden nicht geprüft (Pumpenzahl kann zu niedrig sein)."));
@@ -3518,7 +3556,7 @@
     const r = Number($("sel-radius").value);
     S.polyCircle = { lat, lon, r };
     S.poly = circleLatLngs(lat, lon, r);
-    setMode(null);
+    eingabeFertig();
     savePoly(logText || `Zündpunkt mit Radius ${r} m gesetzt`);
     return r;
   }

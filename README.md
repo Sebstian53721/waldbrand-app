@@ -1,4 +1,4 @@
-# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.16-prototyp)
+# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.17-prototyp)
 
 > **TESTVERSION – nicht für den Einsatz.** **Modellprognose, unvalidiert. Keine Handlungsanweisung. Entscheidung und Verantwortung liegen bei der Einsatzleitung.**
 
@@ -57,7 +57,7 @@ Google Maps (optional): In `config.js` `googleMapsApiKey` eintragen. Erst dann e
 
 1. Beim Start die Modellgrenzen bestätigen (einmal je Sitzung, wird protokolliert).
    **Suchfeld oben links** in der Werkzeugleiste: Ortsteil, Straße, Adresse mit Hausnummer, Rettungspunkt-Nummer oder Koordinate eingeben (siehe Abschnitt „Suche“).
-2. **Brandfläche zeichnen**: Eckpunkte antippen, „Fläche fertig“. Punkte bleiben verschiebbar. Alternativ **Zündpunkt + Radius**. Zum Anfahren eines Orts die **Ortssuche** über der Karte nutzen.
+2. **Brandfläche zeichnen** (auf dem Handy zuerst „Werkzeuge“ antippen): Eckpunkte antippen, „Fläche fertig“. Punkte bleiben verschiebbar. Alternativ **Zündpunkt + Radius**. Zum Anfahren eines Orts die **Ortssuche** über der Karte nutzen.
 3. **Wetter laden** (Open-Meteo) oder **Beispieldaten** (deutlich als fiktiv markiert). Unter „Werte vor Ort überschreiben“ alle Werte manuell setzen; überschriebene Werte sind mit * markiert.
    **Trockenheit / Vorgeschichte des Wetters (Abschnitt 2b, neu in 0.9.0)**: „Vorgeschichte laden“ holt 30–60 Tage Stundenwerte (Vorgabe 60, einstellbar) über einen zweiten Open-Meteo-Abruf und zeigt Trockenheitsampel, FWI-Einstufung, Zahl der ausgewerteten Vortage, Zeitstempel und Datenalter, ein Diagramm (Niederschlag je Tag, Brennstofffeuchte 1 h/10 h/100 h, letzte 7 Tage hervorgehoben) sowie unter „Kennzahlen und Rechenweg“ alle Zwischengrößen. Ohne Netz oder ohne Vorgeschichte wird **nichts erfunden**: die Feuchte bleibt bei der bisherigen Herleitung, das Unsicherheitsband wird verbreitert und der Rückfall steht im Ergebnis, im Protokoll und im Export. Siehe Abschnitt „Trockenheit und Vorgeschichte des Wetters“.
 4. Optional **OSM-Daten laden** (Brennstoff, Wege, Gewässer, Gebäude, Hydranten). Ohne OSM wird mit einem wählbaren Ersatz-Brennstoff ohne Barrieren gerechnet; das wird im Ergebnis angezeigt. Das **Geländemodell** (DGM, offline) wird beim Start automatisch geladen; Status im Abschnitt „Gelände & Brennstoff“. „Geländeschummerung anzeigen“ blendet eine offline berechnete Schummerung ein; im Ebenen-Menü gibt es zusätzlich die amtliche WMS-Schummerung (online).
@@ -75,6 +75,23 @@ Google Maps (optional): In `config.js` `googleMapsApiKey` eintragen. Erst dann e
 12. **Protokoll**: lokale Hash-Kette (SHA-256), Export als JSON und GeoJSON.
 13. **Drucken / PDF** (Reiter „Protokoll“, auch Strg+P): Blatt 1 zeigt den eingestellten Kartenausschnitt mit Legende, dahinter folgt eine Einsatzübersicht mit Uhrzeiten, danach alle Abschnitte. Vorher die Karte so einstellen, wie sie gedruckt werden soll.
 
+## Änderungen in Version 0.9.17
+
+Festlegung vom **25.12.2026** („Leiste einklappen“): **Die Werkzeugleiste startet auf dem Handy eingeklappt.** Messwerte und Annahmen:
+[docs/assumptions.md](docs/assumptions.md), Abschnitt „Neu in 0.9.17“. PC und Tablet starten wie bisher mit offener Leiste.
+
+- **Mehr Karte beim Start:** 360 × 640 zeigt 59 statt 42 % freie Karte, 412 × 915 76 statt 61 %, 740 × 360 quer 65 statt 51 %. Suchfeld
+  und der Knopf „Werkzeuge“ bleiben sichtbar. Das Zeichnen kostet dafür einen Tipp mehr.
+- **Die Leiste klappt von selbst wieder ein**, sobald Brandfläche, Zündpunkt oder Entnahmestelle gesetzt sind, und nach „Auf Lage zoomen“.
+  Nach „Abbrechen“ und „Fläche löschen“ bleibt sie offen. Jeder Start beginnt eingeklappt.
+- **Offen ist auf dem Handy nur eines:** Werkzeugleiste, Windfeld oder Legende. Das zuletzt geöffnete klappt die anderen zu.
+- **Sicherheitsrelevanter Fehler aus 0.9.16 behoben:** Auf dem iPhone SE verdeckte die offene Leiste nach dem Antippen eines Werkzeugs
+  die Marke „manuell überschrieben“ vollständig. Die Aussage zu 0.9.16, sie sei in allen Größen zu sehen, war falsch.
+- **Außerdem behoben:** Das offene Windfeld verdeckt den Hinweis „Die Lage setzt sich außerhalb … fort“ nicht mehr, das eingeklappte
+  liegt nicht mehr auf der offenen Legende. Beim Laden stehen keine Knöpfe mehr da, die noch nicht reagieren.
+- **Suche auf dem Handy:** Das Feld wird beim Tippen breiter, Treffer nutzen die ganze Breite.
+- Nicht auf echten Geräten geprüft.
+
 ## Änderungen in Version 0.9.16
 
 Auftrag vom **25.12.2026** („Knöpfe freilegen“): Windfeld, Hinweise, Legende und Ebenenschalter liegen **nicht mehr auf den
@@ -90,7 +107,7 @@ Werkzeugknöpfen**. Messwerte und Annahmen: [docs/assumptions.md](docs/assumptio
   wie man abbricht. Zündpunkt und Entnahmestelle sperren das Einklappen der Leiste jetzt genauso wie das Zeichnen.
 - **Neuberechnung nach dem Drehen am Windpfeil:** Fortschritt und „Abbrechen“ stehen jetzt neben dem Windfeld statt darin. Das Feld
   behält seine Höhe. Bisher war „Abbrechen“ im offenen Feld auf den meisten Bildschirmen aus dem Bild gerollt. „manuell überschrieben“
-  ist in allen gemessenen Größen ganz zu sehen, ein Tippen darauf klappt das Feld auf oder zu.
+  ist ganz zu sehen (**Ausnahme iPhone SE**, siehe 0.9.17), ein Tippen darauf klappt das Feld auf oder zu.
 - **Handy und schmale Fenster:** Beim Zeichnen, beim Zündpunkt und bei der Entnahmestelle zeigt die Leiste nur die Knöpfe, die
   dafür gebraucht werden. Danach sind alle wieder da. Im Querformat hat die Leiste meist zwei statt drei Zeilen.
 - **Dabei behoben:** Mit weiteren Ebenen, etwa den Rettungspunkten, wird die Quellenangabe mehrzeilig. Sie lag dann auf den

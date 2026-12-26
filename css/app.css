@@ -84,7 +84,14 @@ button, select, input, textarea { font: inherit; color: inherit; }
   border-top: 9px solid currentColor; transition: transform .12s linear;
 }
 .tool-toggle[aria-expanded="false"] .tool-chev { transform: rotate(-90deg); }
-@media (max-width: 520px) { .tool-toggle-txt { display: none; } }
+/* HANDY (0.9.17, Festlegung Auftraggeber 25.12.2026): Die Leiste startet eingeklappt. Eingeklappt steht „Werkzeuge“ als Wort neben dem Pfeil,
+   sonst ist „Brandfläche zeichnen“ nicht zu finden; ausgeklappt reicht der Pfeil. Die Klasse „offen“ setzt js/app.js. Bis dahin gilt die Leiste
+   hier schon als zu: Sonst stehen beim Laden Knöpfe da, die noch nichts tun, und klappen dann weg. */
+@media (max-width: 520px), (max-height: 520px) {
+  .maptools:not(.offen) .maptools-btns { display: none; }
+  .maptools:not(.offen) .tool-chev { transform: rotate(-90deg); }
+  .maptools.offen .tool-toggle-txt { display: none; }
+}
 /* QUELLENANGABE (0.9.16): Mit Rettungspunkten und weiteren Ebenen wird sie mehrzeilig. Sie lag dann auf den Zoomknöpfen (auch am PC)
    und auf dem Handy auf dem Klappknopf der Legende. Ihre Höhe misst kartenPlatz() (--quelle-hoch), Legende und Meldung stehen
    darüber. Links bleibt die Ecke mit Zoom und Maßstab frei; auf dem Handy hoch geht sie über die ganze Breite, die Ecke rückt hoch. */
@@ -387,22 +394,31 @@ td.num, th.num { text-align: right; }
   .karte-klein #map-offview { min-height: 44px; }
   .karte-klein .maptools-btns[hidden] ~ #map-offview { flex-basis: 300px; }
   .karte-klein .maptools-btns:not([hidden]) ~ .leistenhinweis .btn { display: none; }
+  /* 0.9.17: Windfeld offen: Der Randhinweis steht rechts neben ihm. Er lag darunter, vom Satz waren nur Reste zu lesen. */
+  .karte-klein.wind-offen #map-offview { margin-left: 214px; }
   .karte-klein[data-modus] .maptools-btns .tool:not(.active, #btn-undo, #btn-finish) { display: none; }
   .karte-klein .leaflet-control-attribution { font-size: 11px; line-height: 1.2; }
 }
-@media screen and (max-width: 380px) { .karte-klein .leistenhinweis { font-size: 12px; padding: 3px 8px; } }
-/* Handy quer: zwei Zeilen statt drei. „Werkzeuge“ steht nur bei eingeklappter Leiste neben dem Pfeil. */
+@media screen and (max-width: 520px) { .karte-klein.wind-offen #map-offview { margin-left: 184px; } }
+@media screen and (max-width: 380px) {
+  .karte-klein .leistenhinweis { font-size: 12px; padding: 3px 8px; }
+  .karte-klein.wind-offen #map-offview .btn { white-space: normal; }
+}
+/* Handy quer: zwei Zeilen statt drei */
 @media screen and (max-height: 520px) and (min-width: 521px) {
   .maptools { top: 6px; }
   .tool, .maptools .sx-input { min-height: 44px; }
   .tool { padding: 0 8px; font-size: 13px; }
-  .tool-toggle[aria-expanded="true"] .tool-toggle-txt { display: none; }
   .karte-klein .leistenhinweis { font-size: 12px; }
+  .karte-klein.wind-offen #map-offview { margin-left: 0; } /* hier steht das Windfeld rechts */
 }
 /* … mit der Karte über dem Bedienteil (rund 200 px hoch): Bei eingeklappter Leiste steht der Randhinweis samt Knopf links neben dem Windfeld */
 @media screen and (max-height: 520px) and (min-width: 521px) and (max-width: 860px) {
   .karte-klein .maptools-btns[hidden] ~ #map-offview { position: absolute; top: calc(100% + 6px); left: 0; right: auto; width: min(430px, calc(100% - 345px)); }
+  .karte-klein.wind-offen .maptools-btns[hidden] ~ #map-offview { width: min(430px, calc(100% - 374px)); }
   .leistenhinweis > span { flex-basis: 110px; }
+  .wind-offen .leistenhinweis > span { flex-basis: 95px; }
+  .karte-klein.wind-offen #map-offview .btn { flex: 0 0 88px; padding: 0 4px; white-space: normal; } /* zweizeilig, sonst reicht der Hinweis bis auf den Zoom */
 }
 /* Sehr kleines Handy (iPhone SE, Anzeigezoom): sonst eine Zeile mehr */
 @media screen and (max-width: 340px), screen and (max-height: 340px) {
@@ -410,7 +426,12 @@ td.num, th.num { text-align: right; }
   .tool { padding: 0 6px; font-size: 12px; }
 }
 @media screen and (max-width: 340px) { .karte-klein .leistenhinweis { font-size: 11px; } }
-@media screen and (max-height: 340px) and (max-width: 640px) { .maptools-btns:not([hidden]) ~ #map-offview { display: none; } } /* „Auf Lage zoomen“ ist zu sehen, für den Satz bleibt keine Zeile */
+@media screen and (max-height: 340px) and (max-width: 640px) {
+  .maptools-btns:not([hidden]) ~ #map-offview { display: none; } /* „Auf Lage zoomen“ ist zu sehen, für den Satz bleibt keine Zeile */
+  .karte-klein .maptools-btns[hidden] ~ #map-offview { left: 42px; width: calc(100% - 387px); font-size: 11px; line-height: 1.2; gap: 4px; } /* neben dem Zoom statt darauf (0.9.17) */
+  .karte-klein.wind-offen .maptools-btns[hidden] ~ #map-offview { width: calc(100% - 416px); }
+  #map-offview .btn { min-height: 40px; padding: 0 6px; white-space: normal; }
+}
 /* 0.9.16: Letztes Element der ersten Zeile, gesetzt von kartenPlatz() in js/app.js: rechts bleibt Platz für den Ebenenschalter.
    Er lag am PC auf dem jeweils letzten Knopf (auf dem Handy seit 0.9.10 behoben). Nur die erste Zeile: Ein Rand für
    die ganze Leiste kostet je nach Breite eine zusätzliche Zeile. */
