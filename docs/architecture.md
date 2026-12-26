@@ -324,6 +324,9 @@ Auftrag vom 25.12.2026. Messwerte: [assumptions.md](assumptions.md), Abschnitt �
 | Leiste auf dem Handy (0.9.17) | startet zu, Klasse `offen` an `.maptools`; das CSS blendet die Knöpfe schon vor `app.js` aus | gemerkter Zustand, Overlay-Menü | Kein Aufblitzen funktionsloser Knöpfe, die Karte ist sofort frei. |
 | Nur eines offen (0.9.17) | `nurEinesOffen()` klappt auf dem Handy die beiden anderen zu, ohne zu speichern | Felder kleiner machen | Für zwei offene Felder reicht die Karte nicht. |
 | Ebene bei der Suche (0.9.17) | `.maptools:has(…)` nur bei Suchfeld, Trefferliste oder Trefferkarte auf z 1001 | `:focus-within` für die ganze Leiste | Der Fokus auf einem Werkzeugknopf hob die Leiste über „manuell überschrieben“. |
+| Board-Ansicht (0.9.18) | Klasse `board` an `<html>`, alle Maße in `css/board.css` über `zoom` und `--bf`; `boardMass` in `js/app.js` für Abstände in Pixeln | eigene Seite, Browserzoom | Eigene Seite hieße doppelte Pflege. Browserzoom 200 % ließe von der Karte kaum etwas übrig. |
+| Lagetafel (0.9.18) | gleiche Spalte wie das Bedienteil, nur eines sichtbar | zusätzliche Spalte, Kasten auf der Karte | Die Karte behält beim Umschalten Größe und Ausschnitt. |
+| Auskunft mit dem Finger (0.9.18) | `js/hover.js` ignoriert das Schließen durch Leaflet bis zum nächsten `pointerdown` | Klick-Behandlung je Marker | Gilt so für alle Marker und Flächen. |
 | Manueller Wind | eingeklapptes Windfeld wieder vor der Leiste (z 1000) | Marke an den unteren Rand, Marke in die Leiste | „manuell überschrieben“ muss immer zu sehen sein. Am unteren Rand läge sie auf dem Handy quer auf der Quellenangabe. |
 | Fortschritt der Neuberechnung | **neben** dem Windfeld (`.wb-wind-progress`, absolut am Bedienelement) | im Feld (bis 0.9.15), im Klappknopf | Im Feld machte er es rund 65 px höher: Der Pfeil wanderte, auf dem Handy geriet die Marke unter die Knöpfe. Im Klappknopf könnte ein Tippen zum Öffnen die Rechnung abbrechen. |
 

@@ -1,4 +1,4 @@
-# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.17-prototyp)
+# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.18-prototyp)
 
 > **TESTVERSION – nicht für den Einsatz.** **Modellprognose, unvalidiert. Keine Handlungsanweisung. Entscheidung und Verantwortung liegen bei der Einsatzleitung.**
 
@@ -74,6 +74,21 @@ Google Maps (optional): In `config.js` `googleMapsApiKey` eintragen. Erst dann e
 11. **Szenario B** (z. B. „Wind aus 270°“) neben A vergleichen; der Vergleich zeigt zusätzlich eine Kennzahlentabelle mit Differenzen und kann **A und B gleichzeitig** zeichnen (durchgezogen/gestrichelt, ohne Farbe unterscheidbar).
 12. **Protokoll**: lokale Hash-Kette (SHA-256), Export als JSON und GeoJSON.
 13. **Drucken / PDF** (Reiter „Protokoll“, auch Strg+P): Blatt 1 zeigt den eingestellten Kartenausschnitt mit Legende, dahinter folgt eine Einsatzübersicht mit Uhrzeiten, danach alle Abschnitte. Vorher die Karte so einstellen, wie sie gedruckt werden soll.
+
+## Änderungen in Version 0.9.18
+
+Auftrag vom **26.12.2026**: Die App soll auf den **interaktiven Tafeln im Lagezentrum** gut lesbar und mit dem Finger bedienbar sein. Vorgaben:
+PC oder Laptop am Board, lesbar aus 3 bis 4 m. Annahmen: [docs/assumptions.md](docs/assumptions.md), Abschnitt „Neu in 0.9.18“.
+
+- **Einschalten:** Reiter „Grenzen“, „Board-Ansicht einschalten“. Der PC merkt sich das. Ohne Board-Ansicht sieht die App aus wie bisher.
+- **Karte:** Zeiten, Fahrzeuge, Linien, Flächen und Orte sind doppelt so groß, dicht stehende Fahrzeuge werden früher zusammengefasst.
+  Der Bereitstellungsraum zeigt nur die Anzahl, die Liste kommt beim Antippen.
+- **Lagetafel:** rechts, umschaltbar mit dem Bedienteil. Warnungen, Prognosezeit, Wetter, Flächen je Stunde, Bebauung und Fahrzeuge in großer
+  Schrift. Sie rechnet nichts selbst. Warnungen stehen dort gekürzt, vollständig im Bedienteil.
+- **Gleiche Größe auf der Wand**, egal ob Windows auf 100, 125 oder 150 % steht. „Vollbild“ blendet den Browser aus.
+- **Fehler behoben, nicht nur am Board:** An einem PC mit Touchscreen zeigte Antippen eines Fahrzeugs keine Auskunft. Jetzt bleibt sie bis zum
+  nächsten Tippen stehen, auch auf Tablet und Handy.
+- Der Ausdruck ist unverändert. Nicht an einem echten Board geprüft.
 
 ## Änderungen in Version 0.9.17
 

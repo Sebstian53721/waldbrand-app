@@ -2740,3 +2740,33 @@ Freie Kartenfläche beim Start (Anteil des Kartenfensters):
   auf 568 × 320 bis 40 %.
 - **Während der Neuberechnung** liegt das Fortschrittskästchen kurz auf Teilen von Hinweis, Zoom oder Knöpfen, auf dem iPhone SE am meisten.
 - Nachgestellte Fenstergrößen in Chromium, keine echten Geräte und kein anderer Browser.
+
+# Neu in 0.9.18: Board-Ansicht für die interaktive Tafel im Lagezentrum
+
+Auftrag vom 26.12.2026. Angaben des Auftraggebers: PC oder Laptop am Board, lesbar aus 3 bis 4 m.
+
+| Regel | Wert | Status |
+|---|---|---|
+| Einschalten | von Hand, je Gerät gemerkt. Der Browser kann ein Board nicht von einem großen PC-Bildschirm unterscheiden | `[A]` |
+| Bezugsgröße | Fensterbreite / 1920. Damit ist die Schrift auf der Wand bei jeder Windows-Skalierung gleich groß | `[A]` |
+| Kartentexte | 24 bis 28 px statt 12 bis 14 px | `[A]` aus der Vorgabe 3 bis 4 m |
+| Lagetafel | 26 px, das Wichtigste 32 px. Reicht die Höhe nicht, bis zu einem Viertel kleiner, danach wird gerollt | `[A]` |
+| Bedienteil, Leiste, Kopfzeile | 1,15- bis 1,25-fach, nur für die Person am Board | `[A]` |
+| Zusammenfassen von Fahrzeugen | Abstand 80 statt 40 px, weil die Marken doppelt so groß sind | `[A]` |
+| Windfeld und Legende | starten am Board eingeklappt, Wind und Farben stehen auf der Lagetafel | `[A]` |
+
+**Lesbarkeit, gerechnet:** Großbuchstaben 0,72 der Schriftgröße, 20 Bogenminuten gelten als gut lesbar, 16 als Mindestwert. Bildschirm 16:9 im Vollbild.
+
+| Board | 13 px (bisher) | 26 px | 32 px |
+|---|---|---|---|
+| 65 Zoll | 1,2 bis 1,5 m | 2,4 bis 3,0 m | 3,0 bis 3,7 m |
+| 75 Zoll | 1,4 bis 1,7 m | 2,8 bis 3,5 m | 3,4 bis 4,3 m |
+| 86 Zoll | 1,6 bis 2,0 m | 3,2 bis 4,0 m | 3,9 bis 4,9 m |
+
+**Grenzen**
+
+- Kartentexte sind auf 65 Zoll aus 4 m nicht mehr sicher lesbar. Noch größer verdeckten sie in voller Lage das Kartenbild.
+- Pegel und Kürzel an Becken und Hydranten sowie die Linien auf der Karte sind nicht vergrößert.
+- Wachen und ihr Grundschutzfahrzeug weichen anderen Beschriftungen nicht aus. In voller Lage kann ein solches Schild am Board teilweise verdeckt sein.
+- Das Wetter auf der Lagetafel ist die erste Stunde der geladenen Daten, die Uhrzeit steht dabei.
+- Nachgestellt in Chromium mit 1536, 1920, 2560 und 3840 px Breite. Kein echtes Board, keine Stiftbedienung und kein Luftbild geprüft.

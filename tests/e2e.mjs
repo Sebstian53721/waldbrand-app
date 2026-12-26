@@ -4469,6 +4469,97 @@ try {
   check("Testablauf 0.9.17 Werkzeugleiste auf dem Handy", false, e.message);
 }
 
+// ------------------------------------------------------------------ 0.9.18 Board-Ansicht für die interaktive Tafel im Lagezentrum
+// Auftrag 26.12.2026. Ein Board zeigt je nach Windows-Skalierung verschieden viele Pixel auf derselben Breite; geprüft wird deshalb die
+// Schriftgröße bezogen auf 1920 px Fensterbreite. Bedient wird mit echten Fingertipps an einem PC (kein Mobilgerät).
+try {
+  const { fallenOsm, hillOsm } = await import("./synth-osm.mjs");
+  const la0 = 50.8045, lo0 = 7.3405;
+  const tafel = async (width, height) => {
+    const pg = await (await browser.newContext({ viewport: { width, height }, hasTouch: true })).newPage();
+    await pg.route("**/*", (r) => (/^(localhost|127\.0\.0\.1)$/.test(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
+    await ack(pg); await pg.evaluate(() => window.__wb.demReady()); return pg;
+  };
+  const lage = async (pg, osm) => {
+    await pg.evaluate((p) => window.__wb.setPolygon(p), Array.from({ length: 12 }, (_, k) => [la0 + (60 / 111195) * Math.cos((k / 6) * Math.PI), lo0 + (60 / (111195 * Math.cos((la0 * Math.PI) / 180))) * Math.sin((k / 6) * Math.PI)]));
+    await pg.evaluate((j) => window.__wb.injectOsm(j, "Testdaten (synthetisch)"), osm(la0, lo0));
+    await pg.evaluate(() => { document.querySelector("#btn-wx-sample").click(); window.__wb.run(); });
+    await pg.waitForFunction(() => { const s = window.__wb.state; return s.run && s.sug && s.sa; }, null, { timeout: 60000 });
+  };
+  const einschalten = async (pg) => { await pg.tap("#tab-info"); await pg.tap("#btn-board"); await pg.tap("#tab-lage"); await pg.waitForTimeout(300); };
+
+  // 1) Ein- und ausschalten, gemerkt, ohne den Zustand von Windfeld und Legende zu verändern
+  const p1 = await tafel(1920, 1080);
+  const stand = () => p1.evaluate(() => { const auf = (id) => document.getElementById(id).getAttribute("aria-expanded") === "true"; return [window.__wb.board.isOn(), document.documentElement.classList.contains("board"), auf("wb-wind-toggle"), auf("btn-legend-toggle"), !!document.querySelector(".board-leiste").getClientRects().length].map(Number).join(""); });
+  const s0 = await stand(); await einschalten(p1); const s1 = await stand();
+  await p1.reload(); await p1.waitForFunction(() => window.__wb && window.__wb.board); await p1.waitForTimeout(400); const s2 = await stand();
+  await p1.evaluate(() => { const m = document.getElementById("modal-ack"); if (m && !m.hidden) { document.getElementById("chk-ack").click(); document.getElementById("btn-ack").click(); } });
+  await p1.tap("#tab-info"); await p1.tap("#btn-board"); await p1.waitForTimeout(200); const s3 = await stand();
+  check("0.9.18 Board: aus beim ersten Start, im Reiter „Grenzen“ einzuschalten, nach dem Neuladen noch an; Windfeld und Legende stehen danach wie vorher",
+    s0[0] === "0" && s0[4] === "0" && s1 === "11001" && s2 === "11001" && s3 === s0, [s0, s1, s2, s3].join(" "));
+  await p1.context().close();
+
+  // 2) Lesbar und bedienbar bei drei Windows-Skalierungen
+  const masse = await Promise.all([[1536, 730], [1920, 1080], [2560, 1300]].map(async ([w, h]) => {
+    const p = await tafel(w, h); await einschalten(p); await lage(p, fallenOsm); await p.tap("#btn-tafel"); await p.tap("#btn-fit"); await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => {
+      const f = innerWidth / 1920, px = (q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); return e ? (parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1)) / f : 0; };
+      const karte = Math.min(...[".hz-label", ".veh-marker", ".veh-group b", ".ready-label", ".sa-label", ".sx-ortname:not(.sx-ortname-off)"].map(px)), tafel = Math.min(px(".lagetafel p.gross"), px(".lagetafel td"));
+      const zu = [], klein = [];
+      for (const e of document.querySelectorAll(".maptools button, .leaflet-control-zoom a, .leaflet-control-layers-toggle, #wb-wind-toggle, #btn-legend-toggle, .board-leiste button")) {
+        const q = e.getBoundingClientRect(); if (!q.width) continue; const n = e.id || e.title;
+        if (![[.5, .5], [.08, .5], [.92, .5], [.5, .15], [.5, .85]].every(([x, y]) => e.contains(document.elementFromPoint(q.left + q.width * x, q.top + q.height * y)))) zu.push(n);
+        if (q.height / f < 50) klein.push(`${n} ${Math.round(q.height / f)}`);
+      }
+      const l = [...document.querySelectorAll("#map :is(.veh-marker,.veh-group,.line-label,.ready-label,.hz-label,.sa-label):not(.wb-label-off)")].map((e) => e.getBoundingClientRect()); let ueber = 0;
+      for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) if (l[i].left < l[j].right - 2 && l[i].right > l[j].left + 2 && l[i].top < l[j].bottom - 2 && l[i].bottom > l[j].top + 2) ueber++;
+      const pa = document.querySelector(".panel"); return { karte: Math.round(karte), tafel: Math.round(tafel), zu, klein, ueber, rollt: pa.scrollHeight > pa.clientHeight + 1 };
+    });
+    // Anker: Die vergrößerten Marken sitzen weiter auf ihrem Punkt (Eckpunkt der Brandfläche: Mitte, Wache: linke obere Ecke)
+    r.anker = await p.evaluate(() => Math.max(...[".vx-marker", ".st-marker"].map((q) => { const e = document.querySelector(`#map ${q}`), i = e.closest(".leaflet-marker-icon"), b = e.getBoundingClientRect(), k = i.getBoundingClientRect(); const soll = q === ".vx-marker" ? [k.left + 17, k.top + 17] : [k.left, k.top], ist = q === ".vx-marker" ? [b.left + b.width / 2, b.top + b.height / 2] : [b.left, b.top]; return Math.hypot(ist[0] - soll[0], ist[1] - soll[1]); })));
+    r.n = `${w}x${h}`; if (w !== 1920) await p.context().close(); else r.p = p; return r;
+  }));
+  check("0.9.18 Board: Kartentexte mindestens 24 px, Zahlen der Lagetafel mindestens 22 px (im Vollbild 26), bezogen auf 1920 und unabhängig von der Windows-Skalierung; nichts überdeckt sich, die Lagetafel passt ganz ins Bild",
+    masse.every((m) => m.karte >= 24 && m.tafel >= (m.n === "1920x1080" ? 26 : 22) && !m.ueber && !m.rollt), masse.map((m) => `${m.n}: Karte ${m.karte}, Tafel ${m.tafel}, überdeckt ${m.ueber}, rollt ${m.rollt}`).join("; "));
+  check("0.9.18 Board: Alle Bedienelemente der Karte sind frei und mindestens 50 px hoch", masse.every((m) => !m.zu.length && !m.klein.length), masse.map((m) => `${m.n}: ${[...m.zu, ...m.klein].join(", ") || "frei"}`).join("; "));
+  check("0.9.18 Board: Vergrößerte Marken sitzen auf ihrem Punkt der Karte (höchstens 2 px daneben)", masse.every((m) => m.anker <= 2), masse.map((m) => `${m.n}: ${m.anker.toFixed(1)} px`).join("; "));
+
+  // 3) Lagetafel zeigt dieselben Werte wie das Bedienteil, mit Kennzeichnung
+  const p2 = masse.find((m) => m.p).p;
+  const werte = await p2.evaluate(() => ({ soll: window.__wb.state.run.metrics.perH.map((r) => [r.H, r.likelyHa, r.possibleHa].map((x) => Math.round(x)).join("/")).join(" "), ist: [...document.querySelectorAll(".lagetafel tbody tr")].map((z) => [...z.cells].map((c) => c.textContent.replace(/\D/g, "")).join("/")).join(" "), text: document.getElementById("lagetafel").innerText }));
+  await p2.evaluate(() => window.__wb.setWindOverride(window.Windrose.setDirection(window.Windrose.emptyOverride(), 200))); await p2.waitForTimeout(300);
+  const manuell = await p2.evaluate(() => document.getElementById("lagetafel").innerText.includes("Wind manuell überschrieben"));
+  await p2.evaluate(() => window.__wb.setWindOverride(null)); await p2.waitForTimeout(300);
+  check("0.9.18 Lagetafel: Flächen wie im Ergebnis, „BEISPIELDATEN“ und „Wind manuell überschrieben“ gekennzeichnet", werte.soll === werte.ist && /BEISPIELDATEN/.test(werte.text) && manuell, JSON.stringify([werte.soll, werte.ist, manuell]));
+
+  // 4) Auskunft mit dem Finger: bleibt bis zum nächsten Tippen stehen (bis 0.9.17 an einem PC mit Touch nie zu sehen)
+  const auskunft = () => p2.evaluate(() => { const e = document.querySelector(".wb-hover"); return e.hidden ? "" : e.innerText.slice(0, 20); });
+  await p2.tap("#btn-fit"); await p2.waitForTimeout(700); const a0 = await auskunft();
+  await p2.tap(".veh-group.stage"); await p2.waitForTimeout(400); const a1 = await auskunft();
+  await p2.tap("#btn-fit"); await p2.waitForTimeout(700); const a2 = await auskunft();
+  check("0.9.18 Finger am PC: Antippen eines Fahrzeugs zeigt die Auskunft, das nächste Tippen schließt sie, ein Knopf öffnet keine", a0 === "" && /Bereitstellungsraum/.test(a1) && a2 === "", JSON.stringify([a0, a1, a2]));
+
+  // 5) Windpfeil trotz Vergrößerung genau, 6) Druck ohne Board-Maße
+  const r = await p2.evaluate(() => { const q = document.querySelector(".wb-wind-svg").getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, q.width / 2]; });
+  await p2.mouse.move(r[0] + r[2] * 0.5, r[1] - r[2] * 0.3); await p2.mouse.down(); await p2.mouse.move(r[0], r[1] + r[2] * 0.6, { steps: 6 }); await p2.mouse.up(); await p2.waitForTimeout(200);
+  const richtung = await p2.evaluate(() => window.__wb.windOverride().dirDeg ?? JSON.stringify(window.__wb.windOverride()));
+  check("0.9.18 Board: Windpfeil nach Süden gezogen ergibt Wind aus Norden", Math.min(Math.abs(Number(richtung)), 360 - Math.abs(Number(richtung))) <= 6, String(richtung));
+  const druck = await p2.evaluate(() => { const k = () => document.documentElement.classList.contains("board"); const a = k(); window.dispatchEvent(new Event("beforeprint")); const b = k(); window.dispatchEvent(new Event("afterprint")); return [a, b, k(), document.documentElement.classList.contains("tafel")]; });
+  check("0.9.18 Board: Gedruckt wird die gewöhnliche Fassung, danach ist die Board-Ansicht wieder da", druck.join() === "true,false,true,true", druck.join());
+  await p2.context().close();
+
+  // 7) Volle Lage: Warnungen gekürzt, Fahrzeuge und Bebauung bleiben im Bild
+  const p3 = await tafel(1920, 1080); await einschalten(p3); await lage(p3, hillOsm); await p3.tap("#btn-tafel"); await p3.waitForTimeout(500);
+  await p3.tap("#btn-fit"); await p3.waitForTimeout(900); // die Karte bewegt sich unter dem Finger: weder Auskunft noch Leaflets eigenes Fenster
+  const fremd = await p3.evaluate(() => [...document.querySelectorAll("#map .leaflet-tooltip:not(.sx-rp-label), .wb-hover")].filter((e) => e.getClientRects().length).length);
+  check("0.9.18 Finger: Nach „Auf Lage zoomen“ steht keine Auskunft auf der Karte, die niemand angetippt hat", fremd === 0, String(fremd));
+  const voll = await p3.evaluate(() => { const t = document.getElementById("lagetafel"), s = [...t.querySelectorAll("section")], u = innerHeight; return { warn: window.__wb.state.sug.alerts.length, rot: t.querySelectorAll(".alarm").length, unten: Math.round(s[s.length - 1].getBoundingClientRect().bottom - u), text: s.slice(0, 2).map((x) => x.innerText).join(" | ") }; });
+  check("0.9.18 Lagetafel in voller Lage: jede Warnung steht oben, die letzte Zeile ist ohne Rollen zu sehen", voll.warn > 0 && voll.rot >= voll.warn && voll.unten <= 0, JSON.stringify(voll));
+  await p3.context().close();
+} catch (e) {
+  check("Testablauf 0.9.18 Board-Ansicht", false, e.message);
+}
+
 // Die CSP-Meldungen stammen aus der GEWOLLTEN Gegenprobe in Abschnitt 0.9.3 (C): ein nicht
 // erlaubter Host muss blockiert werden, und genau das meldet der Browser in der Konsole.
 const explainable = consoleErrors.filter((t) => /ERR_BLOCKED_BY_CLIENT|Failed to load resource|net::ERR|Content Security Policy|Refused to connect/.test(t));

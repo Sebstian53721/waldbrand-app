@@ -66,6 +66,19 @@
     let open = null;              // { tooltip, layer, sticky }
     let ptr = null;               // letzte Zeigerposition in Fensterkoordinaten
     let pending = false;
+    /*
+     * FINGER (0.9.18). Leaflet schließt den Tooltip beim Antippen selbst wieder (preclick, danach mouseout): An einem PC mit
+     * Touch, also auch an der Tafel im Lagezentrum, war die Auskunft nie zu sehen. Auf dem Tablet blieb sie dagegen stehen, auch
+     * wenn man daneben tippte. Jetzt gilt überall: Mit dem Finger geöffnet, bleibt sie bis zum nächsten Tippen. Beim Zeichnen nicht,
+     * sonst läge sie auf der Stelle des nächsten Punkts.
+     */
+    let finger = false, daneben = false; // daneben: zuletzt ein Knopf oder Feld angetippt, dann öffnet nichts, wenn sich die Karte darunter bewegt
+    function onDown(e) {
+      const touch = e.pointerType === "touch";
+      finger = touch && host.contains(e.target) && !e.target.closest(".leaflet-control"); daneben = touch && !finger;
+      if (touch && open) close();
+    }
+    doc.addEventListener("pointerdown", onDown, true);
 
     function onPointer(e) {
       ptr = { x: e.clientX, y: e.clientY };
@@ -179,10 +192,16 @@
       if (!tt || (tt.options && tt.options.permanent)) return;
       const layer = tt._source || e.layer || e.propagatedFrom || null;
       // Leaflet feuert „tooltipopen“ zweimal (einmal an der Karte, einmal weitergegeben vom Layer).
+      if (daneben) { const el = tt.getElement && tt.getElement(); if (el) el.classList.add("wb-hover-src"); return; } // auch Leaflets eigenes Fenster nicht zeigen
       if (open && open.tooltip === tt) { if (layer && !open.layer) open.layer = layer; place(); return; }
       openFor(tt, layer);
     }
-    function onClose(e) { if (open && e && e.tooltip === open.tooltip) close(); }
+    function onClose(e) {
+      if (!open || !e || e.tooltip !== open.tooltip) return;
+      if (!finger || host.closest("[data-modus]")) { close(); return; }
+      const o = open; // bleibt stehen, außer der Marker selbst ist weg (neu gezeichnet)
+      setTimeout(() => { if (open === o && !(o.layer && o.layer._map)) close(); }, 0);
+    }
     function onMove() { if (open) place(); }
 
     map.on("tooltipopen", onOpen);
@@ -198,6 +217,7 @@
       text() { return box.hidden ? "" : box.innerText; },
       destroy() {
         map.off("tooltipopen", onOpen); map.off("tooltipclose", onClose); map.off("move zoom viewreset resize", onMove);
+        doc.removeEventListener("pointerdown", onDown, true);
         host.removeEventListener("pointermove", onPointer, true);
         host.removeEventListener("mousemove", onPointer, true);
         if (box.parentNode) box.parentNode.removeChild(box);

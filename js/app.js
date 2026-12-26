@@ -31,6 +31,8 @@
    * meldet keinen Finger, und bis dahin verdeckt das offene Feld nachweislich Werkzeugknöpfe (docs/assumptions.md).
    */
   const WIND_ZU = KLEINER_SCHIRM || window.matchMedia("(pointer: coarse), (max-width: 1200px)").matches;
+  // 0.9.18: Board-Ansicht (setBoard). boardMass = Vergrößerung der Kartenbeschriftung, danach fasst die Karte Marker zusammen.
+  let boardAn = false, boardMass = 1;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtTime = (t) => new Date(t).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const fmtHour = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -534,6 +536,7 @@
   });
 
   function drawPoly() {
+    tafelNeu();
     polyLayer.clearLayers();
     if (!S.poly) { $("poly-status").textContent = "Noch keine Fläche. Auf der Karte unter „Werkzeuge“: „Brandfläche zeichnen“ wählen und Punkte antippen."; return; }
     L.polygon(S.poly, { color: "#ff1a0d", weight: 4, fillColor: "#ff1a0d", fillOpacity: 0.35 }).addTo(polyLayer);
@@ -717,7 +720,7 @@
     const klein = HANDY.matches || mapwrap.clientWidth < PLATZ.klein;
     mapwrap.classList.toggle("karte-klein", klein);
     mapwrap.classList.toggle("wind-offen", S.windCtl.isOpen()); // kleine Karte: Der Randhinweis steht dann neben dem Feld (css/app.css)
-    mapwrap.style.setProperty("--quelle-hoch", `${quellenangabe.offsetHeight}px`);
+    mapwrap.style.setProperty("--quelle-hoch", `${quellenangabe.getBoundingClientRect().height}px`);
     // Reihenfolge wie auf dem Bildschirm: Das Suchfeld steht vorn (order: -1)
     const teile = [$("sx-box"), ...leiste.querySelectorAll(klein ? ".tool, .leistenhinweis" : ".tool")].filter((e) => e.offsetWidth);
     const ersteZeile = (e) => e.offsetTop < teile[0].offsetTop + 10;
@@ -736,11 +739,12 @@
     const platz = (hinweis) => unten(windCtl) - Math.max(uLeiste, klein ? hinweis : 0) - PLATZ.luecke, feld = windCtl.firstElementChild;
     mapwrap.style.setProperty("--wind-hoch", `${Math.max(PLATZ.windMin, Math.floor(platz(uModus)))}px`);
     mapwrap.style.setProperty("--legende-hoch", `${Math.max(PLATZ.legendeMin, Math.floor(unten(legendBox) - Math.max(uLeiste, uHinweis) - PLATZ.luecke))}px`);
-    windCtl.classList.toggle("flach", HANDY.matches);
+    windCtl.classList.toggle("flach", HANDY.matches || boardAn); // Board: hoch verdeckt das vergrößerte Feld die Lage
     windCtl.classList.toggle("eng", HANDY_QUER.matches);
     if (S.windCtl.isOpen()) return;
-    if (feld.offsetHeight > platz(uHinweis)) windCtl.classList.add("flach");
-    if (feld.offsetHeight > platz(uHinweis) - PLATZ.marke) windCtl.classList.add("eng");
+    const feldHoch = feld.getBoundingClientRect().height; // Bildschirmmaß, auch in der vergrößerten Board-Ansicht
+    if (feldHoch > platz(uHinweis)) windCtl.classList.add("flach");
+    if (feld.getBoundingClientRect().height > platz(uHinweis) - PLATZ.marke) windCtl.classList.add("eng");
   }
   kartenPlatz();
   if (window.ResizeObserver) { // im nächsten Bild statt sofort: Die Rechnung ändert selbst Größen
@@ -857,6 +861,7 @@
     const windOv = Windrose.applyOverride(prep.hours, S.windOv, { holdAfterLast: true });
     prep.hours = windOv.hours;
     const windManual = windOv.info.manual;
+    S.wxJetzt = prep.hours[0] || null; // für die Lagetafel
     if (windManual) parts.push(msg("warn", `<b>Wind manuell überschrieben</b> (Windpfeil unten links): ${esc(Windrose.overrideText(S.windOv))}. Mit „Zurück auf echtes Wetter“ aufheben.`));
     if (!keepStatus) $("wx-status").innerHTML = parts.join("");
     else $("wx-status").innerHTML += parts.join("");
@@ -1953,7 +1958,7 @@
     const groups = [];
     for (const v of list) {
       const p = map.latLngToLayerPoint([v.lat, v.lon]);
-      const gq = groups.find((gr) => (gr.stage && v.stage && map.distance([gr.lat, gr.lon], [v.lat, v.lon]) < 1) || gr.p.distanceTo(p) < 40);
+      const gq = groups.find((gr) => (gr.stage && v.stage && map.distance([gr.lat, gr.lon], [v.lat, v.lon]) < 1) || gr.p.distanceTo(p) < 40 * boardMass);
       if (gq) gq.items.push(v); else groups.push({ lat: v.lat, lon: v.lon, p, stage: !!v.stage, items: [v] });
     }
     return groups;
@@ -1972,6 +1977,7 @@
    */
   const VEH_ICON_CLS = "wb-vmk";
   function renderVehicleMarkers() {
+    tafelNeu();
     vehLayer.clearLayers();
     const res = S.sug;
     if (!res) return;
@@ -2294,7 +2300,8 @@
        */
       if (!best && it.rank >= 3) { it.el.classList.add("wb-label-off"); ausgeblendet++; continue; }
       const [dx, dy] = best || [0, 0];
-      if (dx || dy) it.el.style.transform = `translate(${Math.round(dx)}px, ${dy}px)`;
+      const z = boardAn ? it.el.currentCSSZoom || 1 : 1; // Board: zoom vergrößert auch den Versatz
+      if (dx || dy) it.el.style.transform = `translate(${Math.round(dx / z)}px, ${dy / z}px)`;
       placed.push({ left: it.r.left + dx, right: it.r.right + dx, top: it.r.top + dy, bottom: it.r.bottom + dy });
     }
     declutterStats = { label: items.length, ausgeblendet };
@@ -3070,7 +3077,7 @@
     stationLayer.clearLayers();
     const gsList = currentGrundschutz().list;
     const pts = S.stations.filter((s) => Dispatch.hasCoord(s));
-    for (const gr of Dispatch.groupByScreen(pts, (s) => map.latLngToLayerPoint([s.lat, s.lon]), 46)) {
+    for (const gr of Dispatch.groupByScreen(pts, (s) => map.latLngToLayerPoint([s.lat, s.lon]), 46 * boardMass)) {
       const gsHere = gr.items.map((s) => gsList.find((a) => a.wacheId === s.id && a.vehicle)).filter(Boolean);
       let icon, tip;
       if (gr.items.length === 1) {
@@ -3286,6 +3293,8 @@
     for (const [k, w] of [["--dk-b", `${g.x}px`], ["--dk-h", `${g.y}px`], ["--dk-f", f.toFixed(4)], ["--dk-z", Math.max(1, DRUCK.schrift / f).toFixed(3)]]) root.style.setProperty(k, w);
     document.title = `Waldbrand-Lagebild ${fmtTime(Date.now()).replace(", ", " ").replace(":", "-")}`; // Vorschlag für den Dateinamen des PDF
     root.setAttribute("data-theme", "light");
+    druckVorher.board = boardAn;
+    boardKlasse(false); // gedruckt wird immer die gewöhnliche Fassung
     root.classList.add("druck", "druck-messen");
     Protocol.add("ausdruck", { text: "Ausdruck geöffnet (Drucken / PDF)", prognose: S.run ? new Date(S.run.finishedAt).toISOString() : null });
     druckVersuch(refreshProtocol); druckVersuch(updateHeader); druckVersuch(updateOffView); druckVersuch(druckKopf);
@@ -3302,6 +3311,7 @@
     root.classList.remove("druck", "druck-messen");
     if (v.theme) root.setAttribute("data-theme", v.theme); else root.removeAttribute("data-theme");
     $("w-legend").innerHTML = v.wLegende;
+    boardKlasse(v.board);
     druckNeuZeichnen();
     v.rollen.forEach(([el, y]) => { el.scrollTop = y; });
   }
@@ -3625,6 +3635,7 @@
     if (Windrose.isManual(S.windOv)) parts.push("Wind MANUELL überschrieben");
     if (S.tileErrors) parts.push("Kartenhintergrund lädt nicht (Netz/Dienst)");
     $("hdr-status").textContent = parts.join(" · ");
+    tafelNeu();
   }
   setInterval(() => { updateHeader(); }, 60000);
 
@@ -3644,6 +3655,100 @@
     if (saUi) saUi.redraw();
     if (fhUi) fhUi.redraw();
   };
+
+  /*
+   * BOARD-ANSICHT (0.9.18, Auftrag 26.12.2026: interaktive Tafeln im Lagezentrum, PC am Board, lesbar aus 3 bis 4 m). Größen in
+   * css/board.css. Ein Board ist im Browser nicht von einem großen PC-Bildschirm zu unterscheiden, deshalb wird sie von Hand
+   * eingeschaltet (Reiter „Grenzen“) und auf dem Gerät gemerkt. Rechts steht die Lagetafel ODER das Bedienteil.
+   */
+  const htmlEl = document.documentElement;
+  let tafelAn = false, tafelBild = 0, vorBoard = null;
+  function boardKlasse(on) {
+    boardAn = !!on;
+    const f = Math.max(0.5, window.innerWidth / 1920);
+    boardMass = boardAn ? 2 * f : 1;
+    htmlEl.style.setProperty("--bf", f.toFixed(4));
+    htmlEl.classList.toggle("board", boardAn);
+    htmlEl.classList.toggle("tafel", boardAn && tafelAn);
+  }
+  function boardZeichnen() {
+    map.invalidateSize({ animate: false });
+    kartenPlatz();
+    renderVehicleMarkers(); renderStationMarkers();
+    if (waterUI) waterUI.redraw();
+    scheduleDeclutter(); updateOffView();
+  }
+  function setTafel(on) {
+    tafelAn = !!on;
+    htmlEl.classList.toggle("tafel", boardAn && tafelAn);
+    $("btn-tafel").setAttribute("aria-pressed", String(tafelAn));
+    $("btn-teil").setAttribute("aria-pressed", String(!tafelAn));
+    document.querySelector(".panel").scrollTop = 0;
+    tafelNeu();
+  }
+  function setBoard(on, persist = true) {
+    if (!!on === boardAn) return;
+    if (on) vorBoard = { wind: S.windCtl.isOpen(), legende: legendOpen };
+    boardKlasse(on);
+    // Windfeld und Legende starten am Board zu, die Lagetafel trägt Wind und Farben. Nicht gespeichert, danach steht alles wie vorher.
+    S.windCtl.setOpen(on ? false : vorBoard.wind, false);
+    setLegendOpen(on ? false : vorBoard.legende, false);
+    $("btn-board").setAttribute("aria-pressed", String(boardAn));
+    $("btn-board").textContent = boardAn ? "Board-Ansicht ausschalten" : "Board-Ansicht einschalten";
+    if (persist) { store.set("wb_board", boardAn); Protocol.add("anzeige", { text: `Board-Ansicht ${boardAn ? "ein" : "aus"}geschaltet` }); refreshProtocol(); }
+    setTafel(boardAn && !!S.run);
+    boardZeichnen();
+  }
+  /** Lagetafel: das Wichtigste groß. Sie rechnet nichts, alle Werte stehen auch im Bedienteil. */
+  function tafelHtml() {
+    const run = S.mapShows === "B" && S.runB ? S.runB : S.run, h = S.wxJetzt, out = [];
+    const krit = S.sa ? S.sa.warnings.filter((w) => w.status === "kritisch").length : 0, knapp = S.sa ? S.sa.warnings.filter((w) => w.status === "knapp").length : 0;
+    if (krit) out.push(`<section class="alarm">Rückzug kritisch: ${krit} Fahrzeug${krit === 1 ? "" : "e"}</section>`);
+    // Warnungen gekürzt: erster Satz und die Lücke in Metern. Der volle Text (bis sieben Zeilen) schöbe alles andere aus dem Bild
+    for (const a of (S.sug && S.sug.alerts) || []) {
+      const satz = String(a).split(/\.\s+(?=[A-ZÄÖÜ])/)[0].replace(/\.$/, ""), luecke = /Lücke ca\. \d+ m/.exec(a);
+      out.push(`<section class="alarm">${esc(satz)}.${luecke ? ` ${esc(luecke[0])}.` : ""}</section>`);
+    }
+    const alt = run ? Math.max(0, (Date.now() - run.finishedAt) / 60000) : 0;
+    out.push(`<section><h2>Prognose${S.mapShows === "B" ? " (Szenario B)" : S.mapShows === "AB" ? " (Szenario A)" : ""}</h2>${run
+      ? `<p class="gross">${fmtHour(run.finishedAt)} Uhr</p><p>${alt < 1 ? "gerade berechnet" : `vor ${esc(Suggest.fmtMin(alt))}`}${run.metrics.mainDirDeg === null ? "" : `, Ausbreitung nach ${compass(run.metrics.mainDirDeg)}`}</p>`
+      : `<p class="gross">noch keine</p><p>${S.poly ? "Im Bedienteil berechnen." : "Zuerst Brandfläche einzeichnen."}</p>`}</section>`);
+    if (h) {
+      const stern = (k) => (h.overridden && h.overridden.includes(k) ? "*" : "");
+      const marken = [S.wx && S.wx.kind === "sample" && "BEISPIELDATEN", S.wx && Weather.ageHours(S.wx, Date.now()) > P.weather.maxAgeH && `älter als ${P.weather.maxAgeH} h`, Windrose.isManual(S.windOv) && "Wind manuell überschrieben"].filter(Boolean);
+      out.push(`<section><h2>Wetter ${fmtHour(h.t)} Uhr</h2>${marken.map((m) => `<p><span class="marke">${esc(m)}</span></p>`).join("")}
+        <p class="gross">Wind aus ${compass(h.windDirDeg)}, ${fmtNum(h.windKmh, 0)} km/h</p>
+        <p>Böen ${fmtNum(h.gustKmh, 0)}${stern("gustKmh")} km/h, ${fmtNum(h.tempC, 0)}${stern("tempC")} °C, Feuchte ${fmtNum(h.rh, 0)}${stern("rh")} %</p></section>`);
+    }
+    if (S.poly) out.push(`<section><h2>Fläche in ha</h2>${run ? `<table><thead><tr><th>jetzt ${fmtNum(polyAreaHa(S.poly), 1)}</th><th>wahrsch.</th><th>möglich</th></tr></thead><tbody>${run.metrics.perH.map((r) =>
+      `<tr><td><span class="hz hz${r.H}">${r.H} h</span></td><td>${fmtNum(r.likelyHa, 0)}</td><td>${fmtNum(r.possibleHa, 0)}</td></tr>`).join("")}</tbody></table>` : `<p class="gross">jetzt ${fmtNum(polyAreaHa(S.poly), 1)}</p>`}</section>`);
+    if (run) {
+      const w = run.reach.wohnbebauung, t = w && w.earliest;
+      out.push(`<section><h2>Wohnbebauung erreicht</h2><p class="gross">${Number.isFinite(t) ? `frühestens nach ${esc(Suggest.fmtMin(t))}` : "nicht im Prognosezeitraum"}</p></section>`);
+    }
+    if (S.sug) {
+      const v = S.sug.vehicles, bereit = v.filter((x) => x.stage).length;
+      out.push(`<section><h2>Fahrzeuge (Vorschlag)</h2><p class="gross">${v.length - bereit} mit Aufgabe</p><p>${bereit} im Bereitstellungsraum${knapp ? `, Rückzug knapp: ${knapp}` : ""}</p></section>`);
+    }
+    return out.join("");
+  }
+  function tafelNeu() { // Funktionsdeklaration: wird schon beim Aufbau der Karte aufgerufen
+    if (!boardAn) return;
+    cancelAnimationFrame(tafelBild);
+    tafelBild = requestAnimationFrame(() => { if (boardAn && tafelAn) { $("lagetafel").innerHTML = tafelHtml(); tafelPasst(); } });
+  }
+  /** Passt die Lagetafel nicht in die Höhe (Browserleiste, Warnungen), wird die Schrift kleiner, höchstens um ein Viertel. Danach wird gerollt. */
+  function tafelPasst() {
+    const el = $("lagetafel"), panel = document.querySelector(".panel");
+    for (const k of [1, 0.95, 0.9, 0.85, 0.8, 0.75]) { el.style.setProperty("--tafel-passt", k); if (panel.scrollHeight <= panel.clientHeight + 1) return; }
+  }
+  $("btn-board").onclick = () => setBoard(!boardAn);
+  $("btn-tafel").onclick = () => setTafel(true);
+  $("btn-teil").onclick = () => setTafel(false);
+  $("btn-vollbild").hidden = !document.fullscreenEnabled;
+  $("btn-vollbild").onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : htmlEl.requestFullscreen()).catch(() => mapNote("Vollbild lässt der Browser hier nicht zu. An der Tastatur: F11.")); };
+  document.addEventListener("fullscreenchange", () => { $("btn-vollbild").textContent = document.fullscreenElement ? "Vollbild aus" : "Vollbild"; });
+  window.addEventListener("resize", () => { if (!boardAn) return; tafelNeu(); const alt = boardMass; boardKlasse(true); if (alt !== boardMass) boardZeichnen(); });
 
   // ---------------------------------------------------------------- Start
   ensureFuelHistoryUI();
@@ -3694,6 +3799,7 @@
 
   setDisplay(S.display, false);
   drawPoly(); renderWx(); refreshProtocol(); loadVehicles(false); renderWater(); renderManualList(); updateHeader();
+  if (store.get("wb_board", false)) setBoard(true, false);
   loadGrenzen().then(() => updateTeilStatus());
   initDem();
   S.demPromise.then(syncTwControls);
@@ -3775,6 +3881,8 @@
     setBase(name) { const l = baseLayers[name]; if (!l) return false; for (const [n, x] of Object.entries(baseLayers)) if (n !== name && map.hasLayer(x)) map.removeLayer(x); if (!map.hasLayer(l)) map.addLayer(l); map.fire("baselayerchange", { name, layer: l }); return true; },
     /** Klappzustand der Werkzeugleiste (0.9.1, Punkt P). */
     tools: { isOpen: () => toolsOpen, setOpen: setToolsOpen },
+    /** Board-Ansicht (0.9.18). */
+    board: { isOn: () => boardAn, set: setBoard, tafel: setTafel, mass: () => boardMass },
     /** Messwerte der Beschriftungsentzerrung (0.9.1, Punkt L): wie viele Label, wie viele entfallen. */
     declutter: () => ({ ...declutterStats }),
     /** Fahrzeugmarker verschieben (wie Drag & Drop auf der Karte) – für die Prüfung „Ansicht bleibt stehen“. */

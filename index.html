@@ -31,18 +31,18 @@
 -->
 <script type="application/json" id="wb-manifest">
 {
-  "css": ["vendor/leaflet/leaflet.css", "css/app.css", "css/search.css", "css/water.css", "css/safearea.css", "css/interaktion.css", "css/fuelhistory.css", "css/print.css"],
+  "css": ["vendor/leaflet/leaflet.css", "css/app.css", "css/search.css", "css/water.css", "css/safearea.css", "css/interaktion.css", "css/fuelhistory.css", "css/board.css", "css/print.css"],
   "js": ["vendor/leaflet/leaflet.js", "config.js", "js/params.js", "js/fuelhistory-params.js", "js/interaktion-params.js", "js/grid.js", "js/dem.js", "js/terrain.js", "js/model.js", "js/contour.js", "js/weather.js", "js/osm.js", "js/dispatch.js", "js/suggest.js", "js/protocol.js", "js/search.js", "js/search-ui.js", "js/water-params.js", "js/water.js", "js/water-ui.js", "js/safearea.js", "js/safearea-ui.js", "js/windrose.js", "js/vehicle-drag.js", "js/interaktion-ui.js", "js/fuelhistory.js", "js/fuelhistory-ui.js", "js/rollen.js", "js/hover.js", "js/validate.js", "js/app.js"]
 }
 </script>
-<script src="loader.js?v=0.9.17-prototyp"></script>
+<script src="loader.js?v=0.9.18-prototyp"></script>
 <!--/WB-LOADER-->
 </head>
 <body>
 <div id="app">
   <header class="warnbar" role="note" aria-label="Pflichthinweis">
     <span class="testbadge" id="hdr-test">TESTVERSION – nicht für den Einsatz</span>
-    <span class="hdr-version" id="hdr-version">Version 0.9.17-prototyp</span>
+    <span class="hdr-version" id="hdr-version">Version 0.9.18-prototyp</span>
     <strong>Modellprognose, unvalidiert. Keine Handlungsanweisung. Entscheidung und Verantwortung liegen bei der Einsatzleitung.</strong>
     <span id="hdr-status" class="hdr-status"></span>
     <span id="hdr-offline" class="hdr-offline" role="status" hidden></span>
@@ -144,6 +144,13 @@
         <h2>Einsatzübersicht</h2>
         <div id="druck-uebersicht"></div>
       </section>
+      <!-- Board-Ansicht (0.9.18, css/board.css): Lagetafel und Umschalter, sonst nicht zu sehen -->
+      <div class="board-leiste nur-schirm" role="group" aria-label="Board-Ansicht">
+        <button type="button" id="btn-tafel" aria-pressed="false">Lagetafel</button>
+        <button type="button" id="btn-teil" aria-pressed="true">Bedienteil</button>
+        <button type="button" id="btn-vollbild">Vollbild</button>
+      </div>
+      <div class="lagetafel nur-schirm" id="lagetafel" aria-label="Lagetafel"></div>
       <nav class="tabs" role="tablist">
         <button role="tab" class="tab" data-tab="lage" aria-selected="true" id="tab-lage">Lage</button>
         <button role="tab" class="tab" data-tab="fahrzeuge" aria-selected="false" id="tab-fahrzeuge">Fahrzeuge</button>
@@ -372,7 +379,9 @@
           <h2>Anzeige</h2>
           <div class="btnrow">
             <button id="btn-theme" class="btn" type="button">Tag-/Nachtmodus wechseln</button>
+            <button id="btn-board" class="btn" type="button" aria-pressed="false">Board-Ansicht einschalten</button>
           </div>
+          <p class="muted small">Board-Ansicht: für die interaktive Tafel im Lagezentrum. Große Schrift auf der Karte und eine Lagetafel, lesbar aus einigen Metern. Bleibt auf diesem Gerät eingeschaltet.</p>
           <label class="check"><input type="checkbox" id="chk-search-online" checked> Online-Suche (OpenStreetMap/Nominatim) als Ergänzung erlauben</label>
           <p class="muted small">Die Online-Suche läuft nie automatisch: Sie erscheint nur als eigener Listeneintrag, wenn die Offline-Suche nichts findet, und sendet den Suchtext erst nach Antippen an nominatim.openstreetmap.org.</p>
         </section>

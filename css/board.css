@@ -1,0 +1,71 @@
+/* Board-Ansicht (neu in 0.9.18): interaktive Tafel im Lagezentrum, bedient mit dem Finger, gelesen aus 3 bis 4 m.
+   Alles hängt an html.board, die Klasse setzt js/app.js (setBoard). Ohne sie ändert diese Datei nichts, im Druck nimmt js/app.js sie weg.
+
+   MASS: --bf = Fensterbreite / 1920. Ein Board zeigt je nach Windows-Skalierung 1536, 1920, 2560 oder 3840 px auf derselben Breite;
+   mit --bf ist die Schrift auf der Wand immer gleich groß. Karte und Lagetafel: 24 bis 32 px bei 1920 (75 Zoll: rund 3 bis 4 m).
+   Bedienteil, Leiste und Dialoge liest nur, wer davorsteht: 1,15- bis 1,4-fach.
+   ANKER: zoom vergrößert ab der linken oberen Ecke. --ax/--ay sind die Ankerpunkte aus js (iconAnchor); der Rand schiebt die
+   Beschriftung zurück, sodass sie an derselben Stelle der Karte sitzt. */
+.board-leiste, .lagetafel { display: none; }
+
+@media screen {
+  html.board {
+    --z-karte: calc(2 * var(--bf)); --z-feld: calc(1.6 * var(--bf)); --z-leiste: calc(1.15 * var(--bf)); --z-teil: calc(1.25 * var(--bf));
+  }
+  html.board .layout { grid-template-columns: minmax(0, 1fr) calc(560px * var(--bf)); }
+  html.board .warnbar { zoom: calc(1.25 * var(--bf)); } /* Pflichthinweis in einer Zeile, Status in der zweiten */
+
+  /* Beschriftungen auf der Karte */
+  html.board .mapfeld :is(.veh-marker, .veh-group, .line-label, .ready-label, .hz-label, .sa-label, .st-group, .gs-marker, .wcons, .wpump, .sx-ortname) {
+    zoom: var(--z-karte); margin: calc(var(--ay, 0px) * (1 / var(--z-karte) - 1)) 0 0 calc(var(--ax, 0px) * (1 / var(--z-karte) - 1));
+  }
+  html.board .mapfeld :is(.vx-marker, .water-marker) { zoom: var(--z-feld); margin: calc(var(--ay) * (1 / var(--z-feld) - 1)) 0 0 calc(var(--ax) * (1 / var(--z-feld) - 1)); }
+  .veh-marker { --ax: 30px; --ay: 14px; } .veh-marker.multi { --ax: 18px; } .veh-group { --ax: 14px; --ay: 14px; } .st-marker { --ax: 0px; --ay: 0px; }
+  .hz-label { --ax: 14px; --ay: -4px; } .ready-label { --ax: -6px; --ay: 24px; } .line-label { --ax: -8px; --ay: 10px; } .sa-label { --ax: 36px; --ay: 12px; }
+  .wcons { --ay: 12px; } .wpump { --ay: 10px; } .sx-ortname { --ay: 9px; } .vx-marker { --ax: 17px; --ay: 17px; } .water-marker { --ax: 15px; --ay: 15px; }
+  html.board .veh-group.stage ul { display: none; } /* doppelt so groß verdeckt die Liste die Lage; sie steht beim Antippen und im Bedienteil */
+  html.board .mapfeld .sx-rp-label { font-size: calc(22px * var(--bf)); }
+  html.board .leaflet-control-scale-line { font-size: calc(20px * var(--bf)); line-height: 1.2; }
+  html.board .wb-hover { font-size: calc(22px * var(--bf)); max-width: min(calc(760px * var(--bf)), calc(100% - 24px)); }
+  html.board .wb-hover.eng { font-size: calc(18px * var(--bf)); }
+  html.board :is(.w-pop, .sx-rp-pop) { font-size: calc(18px * var(--bf)); }
+
+  /* Bedienfelder auf der Karte. Gemessene Höhen (--wind-hoch, --legende-hoch, --quelle-hoch) sind Bildschirmmaße, zoom rechnet sie sonst noch einmal hoch */
+  html.board .maptools { zoom: var(--z-leiste); }
+  html.board .maptools .zeilenende { margin-right: 86px; } /* der Ebenenschalter ist hier größer */
+  html.board .leistenhinweis { left: 0; }
+  html.board .leaflet-control .wb-wind { zoom: var(--z-feld); max-height: calc(var(--wind-hoch) / var(--z-feld)); }
+  html.board .leaflet-control .wb-wind.collapsed { max-height: none; }
+  html.board .legend { zoom: var(--z-feld); bottom: calc((var(--quelle-hoch, 20px) + 12px) / var(--z-feld)); max-height: calc(var(--legende-hoch) / var(--z-feld)); }
+  html.board :is(.leaflet-control-zoom, .leaflet-control-layers) { zoom: calc(1.7 * var(--bf)); }
+  html.board .leaflet-control-attribution { zoom: var(--bf); }
+  html.board .maphint { font-size: calc(22px * var(--bf)); }
+  html.board .modal-box { zoom: var(--z-teil); max-height: calc(92vh / var(--z-teil)); }
+
+  /* Rechte Spalte: Lagetafel ODER Bedienteil. Die Spalte bleibt gleich breit, die Karte rückt beim Umschalten nicht */
+  html.board .board-leiste {
+    position: sticky; top: 0; z-index: 6; height: calc(76px * var(--bf)); box-sizing: border-box; padding: calc(8px * var(--bf));
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: calc(8px * var(--bf)); background: var(--surface); border-bottom: 2px solid var(--line);
+  }
+  .board-leiste button {
+    border: 2px solid var(--ink); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: calc(20px * var(--bf)); font-weight: 700;
+    padding: 0 calc(12px * var(--bf)); cursor: pointer;
+  }
+  .board-leiste button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  html.board .panel > :is(.tabs, .tabpanel) { zoom: var(--z-teil); }
+  html.board .panel > .tabs { top: calc(76px * var(--bf) / var(--z-teil)); }
+  html.board.tafel .panel > :is(.tabs, .tabpanel) { display: none; }
+  html.board.tafel .lagetafel { display: grid; }
+}
+
+.lagetafel { gap: .7em; align-content: start; padding: .7em; font-size: calc(26px * var(--bf, 1) * var(--tafel-passt, 1)); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.lagetafel section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .45em .6em; }
+.lagetafel h2 { margin: 0 0 .15em; font-size: .85em; color: var(--muted); font-weight: 700; }
+.lagetafel p { margin: 0; }
+.lagetafel .gross { font-size: 1.25em; font-weight: 800; }
+.lagetafel .alarm { background: #9c1c13; color: #fff; border-color: #9c1c13; font-weight: 700; }
+.lagetafel .marke { display: inline-block; background: #9c1c13; color: #fff; border-radius: 4px; padding: 0 .35em; font-weight: 800; font-size: .92em; }
+.lagetafel table { width: 100%; border-collapse: collapse; }
+.lagetafel th { font-size: .85em; color: var(--muted); font-weight: 700; text-align: right; padding: 0 0 .1em; }
+.lagetafel td { text-align: right; padding: .12em 0; font-weight: 700; border-top: 1px solid var(--line); }
+.lagetafel :is(th, td):first-child { text-align: left; }
