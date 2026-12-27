@@ -2778,3 +2778,32 @@ Auftrag vom 26.12.2026. Angaben des Auftraggebers: PC oder Laptop am Board, lesb
 | Kartendienst gilt als still | Kacheln fehlen im Ausschnitt und 10 s lang kommt keine an | `[A]` |
 
 Ein langsamer Dienst, der wenigstens alle 10 s eine Kachel liefert, löst keinen Hinweis aus.
+
+# Neu in 0.9.20: Betrieb ohne Netz
+
+| Regel | Wert | Status |
+|---|---|---|
+| Vorsorgegebiet | Ausschnitt des Geländemodells (Gemeinde + 5 km) + 0,005° Rand. Das Rechengebiet jeder Brandfläche in der Gemeinde liegt darin | gerechnet, Test |
+| OSM-Daten | 4 Abfragen von je rund 10 × 11 km, dazwischen 3 s Pause, bis zu 3 Versuche im Abstand von 30 s | `[A]` |
+| OSM-Daten gelten als alt | nach 30 Tagen: Hinweis, keine Sperre | `[A]` |
+| Reihenfolge | Gerätespeicher vor Netz: sofort da, und der Dienst erfährt den Einsatzort nicht | Entscheidung |
+| Offline-Karte | DTK NRW, Zoomstufen 13 bis 15, 106 Bilder zu 1024 × 1024 px | `[A]` |
+| Ersatzkarte verschwindet | 5 s nach der letzten Störung | `[A]` |
+| Neue Version | nie von selbst, nur auf Knopfdruck oder nach vollständigem Schließen | Entscheidung |
+
+**Warum nur die topografische Karte:** Sie steht unter dl-de/zero-2-0 (kleine Maßstäbe dl-de/by-2-0) und darf gespeichert werden. Kacheln von
+openstreetmap.org werden nicht auf Vorrat geladen. Das Luftbild wäre um ein Vielfaches größer und ist nicht enthalten.
+
+**Lage-Datei:** Sie enthält Eingaben, keine Ergebnisse. Fremde Dateien werden aus bekannten Feldern neu aufgebaut, Texte mit spitzen Klammern
+verworfen, Zeitpunkte in der Zukunft auf „jetzt“ gesetzt. Haben zwei Geräte verschiedene Fahrzeuglisten, unterscheiden sich die Vorschläge.
+Die Datei ist nicht verschlüsselt.
+
+**Grenzen**
+
+- Der echte Kartendienst und die echte Overpass-Abfrage waren aus der Entwicklungsumgebung nicht erreichbar. Geprüft ist mit nachgestellten
+  Antworten. Offen sind Bildgröße (1024 px), Ladezeit und Speicherbedarf. **Vor dem Verlassen auf den Vorrat: laden und im Flugmodus prüfen.**
+- Ohne CORS-Freigabe des Kartendienstes rechnet Chromium je Bild mehrere Megabyte auf den erlaubten Speicher an, auch wenn das Bild klein ist.
+- Der Browser darf gespeicherte Daten löschen. Die App bittet um dauerhaften Speicher, einen Anspruch darauf gibt es nicht. Der Bestand wird bei
+  jedem Öffnen geprüft und nur dann als vorhanden gemeldet, wenn er vollständig ist.
+- Wetter hat keinen Vorrat: Ohne Netz gilt der letzte Abruf (höchstens zwei Tage im Voraus) mit Altershinweis oder die Eingabe von Hand.
+- Von Hand gesetzte Fahrzeuge und die Prognose überstehen das Schließen der App weiterhin nicht. Vorher „Lage sichern“.

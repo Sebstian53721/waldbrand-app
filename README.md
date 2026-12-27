@@ -1,4 +1,4 @@
-# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.19-prototyp)
+# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.20-prototyp)
 
 > **TESTVERSION – nicht für den Einsatz.** **Modellprognose, unvalidiert. Keine Handlungsanweisung. Entscheidung und Verantwortung liegen bei der Einsatzleitung.**
 
@@ -35,7 +35,7 @@ Stand 0.6.0: 101 Unit-/Szenariotests (78 Modell/Suche + 23 Wasserversorgung) und
 
 `npm run e2e` prüft zusätzlich den Betrieb unter einem Unterpfad (statischer Server unter `/waldbrand-app/` wie GitHub Pages), das Cache-Busting (`?v=<Version>` an allen eigenen Skripten, CSS- und Datendateien) und erzeugt `docs/screenshot-gelaendewind.png`.
 
-**Version und Cache-Busting:** Die Version steht an drei Stellen und wird per Test auf Gleichheit geprüft: `js/params.js` (`PARAMS.version`), `index.html` (`window.WB_VERSION` im kleinen Loader) und `package.json`. Der Loader in `index.html` lädt alle eigenen CSS- und JS-Dateien aus einer zentralen Liste mit `?v=<Version>`; Datendateien (`data/*.json`, `data/dgm25.bin`) lädt die App ebenfalls mit `?v=`. Bei einer neuen Version alle drei Stellen ändern. Neue JS-Dateien in `WB_JS` (index.html) eintragen (Test prüft das).
+**Version und Cache-Busting:** Die Version steht an vier Stellen und wird per Test auf Gleichheit geprüft: `js/params.js` (`PARAMS.version`), `index.html` (`window.WB_VERSION` im kleinen Loader), `package.json` und `sw.js`. Der Loader in `index.html` lädt alle eigenen CSS- und JS-Dateien aus einer zentralen Liste mit `?v=<Version>`; Datendateien (`data/*.json`, `data/dgm25.bin`) lädt die App ebenfalls mit `?v=`. Bei einer neuen Version alle vier Stellen ändern. Neue JS-Dateien in `WB_JS` (index.html) eintragen (Test prüft das).
 
 Geländemodell neu erzeugen (nur nötig bei neuem DGM-Stand oder anderem Gebiet; Ergebnis liegt bereits in `data/`):
 
@@ -74,6 +74,23 @@ Google Maps (optional): In `config.js` `googleMapsApiKey` eintragen. Erst dann e
 11. **Szenario B** (z. B. „Wind aus 270°“) neben A vergleichen; der Vergleich zeigt zusätzlich eine Kennzahlentabelle mit Differenzen und kann **A und B gleichzeitig** zeichnen (durchgezogen/gestrichelt, ohne Farbe unterscheidbar).
 12. **Protokoll**: lokale Hash-Kette (SHA-256), Export als JSON und GeoJSON.
 13. **Drucken / PDF** (Reiter „Protokoll“, auch Strg+P): Blatt 1 zeigt den eingestellten Kartenausschnitt mit Legende, dahinter folgt eine Einsatzübersicht mit Uhrzeiten, danach alle Abschnitte. Vorher die Karte so einstellen, wie sie gedruckt werden soll.
+
+## Änderungen in Version 0.9.20
+
+Auftrag vom **27.12.2026** („Offline-Betrieb bauen“). Regeln und Grenzen: [docs/assumptions.md](docs/assumptions.md), Abschnitt „Neu in 0.9.20“.
+
+- **Die App startet ohne Netz**, sobald sie auf dem Gerät einmal mit Netz geöffnet war. Ersetzt die Zurückstellung vom 01.12.2026.
+- **Vorsorge:** Reiter „Grenzen“, „Betrieb ohne Netz“, „Für den Betrieb ohne Netz laden“. Holt OSM-Daten und topografische Karte für die Gemeinde
+  und rund 5 km Umgebung auf das Gerät. Darüber steht, was da ist, was fehlt und wie alt es ist.
+- **„OSM-Daten laden“ nimmt zuerst den Bestand auf dem Gerät.** Ladezeit und Alter stehen dabei, „Aus dem Netz neu laden“ holt frische Daten.
+- **Offline-Karte:** Lädt der gewählte Hintergrund nicht, erscheint sie von selbst darunter. Sie ist auch als eigener Hintergrund wählbar.
+- **Lage weitergeben:** Reiter „Protokoll“, „Lage sichern (Datei)“ und „Lage öffnen“. Die Prognose wird auf dem zweiten Gerät neu gerechnet.
+- **Neue Versionen** werden im Hintergrund geladen und erst mit „Neue Version: jetzt laden“ aktiv. Von selbst lädt die App nie neu.
+- **iPhone und iPad:** App zum Home-Bildschirm hinzufügen und dort laden, sonst löscht Safari die Daten nach etwa einer Woche ohne Benutzung.
+
+Weiterhin nur mit Netz: Luftbild, neues Wetter, neue Wettervorgeschichte, Online-Ortssuche.
+
+Bei einer neuen Version zusätzlich `VERSION` in `sw.js` ändern; neue Dateien in `data/` dort eintragen (Test: `tests/offline.test.mjs`).
 
 ## Änderungen in Version 0.9.19
 
@@ -662,7 +679,7 @@ Leistenhöhe 54 statt 107 px**.
   vollständige Protokoll liegen im Browser dieses Geräts, ohne Verfallsfrist. Neue Karte im Reiter
   „Grenzen“ mit der Liste der Speicherschlüssel und den Löschwegen, dazu ein Punkt in den
   Modellgrenzen. Löschknopf, Verfallsfrist und Verschlüsselung sind bewusst zurückgestellt.
-- **Betrieb ohne Netz**: Kaltstart ohne Netz schlägt fehl; bei laufender Seite fallen
+- *(Überholt seit 0.9.20.)* **Betrieb ohne Netz**: Kaltstart ohne Netz schlägt fehl; bei laufender Seite fallen
   Kartenhintergrund, OSM, Live-Wetter und Vorgeschichte aus, während Geländemodell, Suche,
   Rettungspunkte, Fahrzeugliste und das Rechenmodell weiterarbeiten. In der Kopfzeile erscheint ein
   Hinweis, **wenn** der Browser „kein Netz“ meldet; eine Anzeige „online“ gibt es bewusst nicht,
@@ -1352,6 +1369,9 @@ Reines HTML/CSS/JavaScript ohne Build-Schritt, Leaflet 1.9.4 lokal unter `vendor
 | `js/terrain.js` | Geländewind: geglättete Geländefelder, Winstral-Sx, TPI, Talachse, Hang-/Talwind, Feuchtekorrektur, Sonnenstand (NOAA). |
 | `js/dispatch.js` | Anfahrtsschätzung, Bereitschaft (Vorgabe eigene Wehr), Gemeindeteil, Import-Normalisierung, Filter/Sortierung, Marker-Gruppierung. |
 | `js/suggest.js` | Riegel- und Fahrzeugvorschläge, Pflichtfahrzeuge, Grundschutz, Positionsprüfung, Differenz bei Neuberechnung. |
+| `sw.js` | Service Worker: Startspeicher der App je Version, liefert gespeicherte Kartenbilder aus (0.9.20). |
+| `js/offline.js` | Vorrat für den Betrieb ohne Netz: OSM-Daten und Offline-Karte laden, zusammenführen, Bestand prüfen (0.9.20). |
+| `js/lagedatei.js` | Lage-Datei: Eingaben packen, fremde Dateien prüfen (0.9.20). |
 | `js/protocol.js` | Sitzungsprotokoll mit SHA-256-Hash-Kette. |
 | `js/water.js` | Wasserversorgung (Rechenkern, DOM-frei, deterministisch): Entnahmestellen einstufen, Becken dimensionieren und verorten, Förderstrecke auslegen (Reibung, Höhe, Pumpen), Pendelverkehr planen, 1-min-Simulation mit Warteschlangen, Kennzahlen und Engpassdiagnose, Zusammenfassung für Protokoll/Export. |
 | `js/water-params.js` | Parameterblock `PARAMS.wasser` (eigene Datei, ändert `js/params.js` nicht). Jede Zahl eine Annahme, Herkunft im Kommentar ([A] [F] [P] [V] [App]). |

@@ -89,7 +89,7 @@
     <li><b>Taktikwerte der Feuerwehr</b> (ab 0.9.1, Festlegung des Auftraggebers vom 29.11.2026, keine Annahmen): wirksamer Linienabschnitt <b>100 m je Fahrzeug</b> (vorher 300 m), <b>Aufbauzeit 20 min</b> nach Ankunft (vorher 45 min), Mindest-Wirkzeit <b>30 min unverändert</b>. Daraus abgeleitet: höchstens <b>12 Fahrzeuge je Linie</b> (vorher 4), damit die bisher erreichbare Linienlänge von 1.200 m erhalten bleibt. Eine Linie, die damit <b>nicht durchgehend besetzt</b> ist, wird mit der Länge der Lücke gemeldet; die App behauptet keine Abdeckung, die es nicht gibt. Die Bereitschaftsvorgabe der eigenen Wehr (25/40 min, Vorgabe vom 22.11.2026) ist eine <b>Gesamtzeit und enthält den Aufbau bereits</b> – die 20 min werden dort nicht zusätzlich addiert.</li>
     <li><b>Vorschläge</b> berücksichtigen keine echten Fahrzeiten: Die Anfahrt wird aus der Luftlinie Wache–Einsatzstelle × Umwegfaktor ÷ Durchschnittsgeschwindigkeit + Ausrückzeit <b>geschätzt (kein Routing)</b>; Fahrzeuge ohne Wachenkoordinate werden nicht eingeplant. Rückzugswege und Rückzugsflächen werden ab 0.7.0 geprüft (eigener Abschnitt 6), feuerwehrinterne Sicherheitsregeln sind darüber hinaus nicht abgebildet. Riegel werden nur vorgeschlagen, wenn sie bei Einsatzbereitschaft außerhalb der „möglich“-Zone liegen; sonst erscheint „Keine geeignete Riegelstellung gefunden“.</li>
     <li><b>Einsatzdaten bleiben auf diesem Gerät gespeichert</b> (Festlegung des Auftraggebers vom 01.12.2026): Brandfläche, von Hand gesetzte Fahrzeugpositionen, Wetterwerte mit Koordinate, Bearbeitungen an Entnahmestellen, die Fahrzeugliste, verworfene Rückzugsflächen, der Zwischenspeicher der Wettervorgeschichte und das <b>vollständige Protokoll mit Zeitstempeln</b> liegen im Speicher dieses Browsers. Sie werden <b>nicht</b> an einen Server übertragen, laufen aber auch <b>nicht ab</b> und erscheinen beim nächsten Öffnen der Seite wieder – auf einem geteilten Gerät sieht sie der nächste Nutzer. Löschen: „Fläche löschen“, „Protokoll leeren“ (Reiter „Protokoll“), „Mitgelieferte Liste laden“ (Reiter „Fahrzeuge“) oder die Websitedaten im Browser. Einzelheiten im Reiter „Quellen“.</li>
-    <li><b>Ohne Netz arbeitet die App nur eingeschränkt</b> (Festlegung des Auftraggebers vom 01.12.2026): Ein <b>Kaltstart ohne Netz schlägt fehl</b> – die Seite selbst wird aus dem Netz geladen. Ist sie geladen und fällt das Netz aus, fehlen <b>Kartenhintergrund, OSM-Daten, Live-Wetter und Wettervorgeschichte</b>. Weiter nutzbar bleiben <b>Geländemodell, Ortssuche, Rettungspunkte, Fahrzeugliste, Gemeindeteile und das Rechenmodell</b>: Prognose und Vorschläge laufen mit Beispielwetter oder von Hand eingetragenen Werten und mit dem Ersatzbrennstoff weiter, jeder Rückfall wird angezeigt. Offline-Fähigkeit (Zwischenspeicher der Seite) ist bewusst zurückgestellt.</li>
+    <li><b>Ohne Netz arbeitet die App nur eingeschränkt</b> (ab 0.9.20): Sie startet ohne Netz, wenn sie auf diesem Gerät vorher einmal mit Netz geöffnet war. <b>OSM-Daten und Karte</b> gibt es ohne Netz nur, wenn sie vorher geladen wurden (Reiter „Grenzen“, „Betrieb ohne Netz“). <b>Wetter und Wettervorgeschichte</b> kommen dann aus dem letzten Abruf, das Alter steht dabei; sonst Werte von Hand eintragen. Gespeicherte OSM-Daten können veraltet sein. Der Browser kann gespeicherte Daten löschen, wenn der Speicher knapp wird: <b>vor dem Ausrücken prüfen</b>.</li>
   </ul>`;
 
   /*
@@ -113,6 +113,7 @@
     <li><b>Wettervorgeschichte</b> im Zwischenspeicher; der Schlüsselname enthält die Koordinate (<code>wb_fuelhistory…</code>).</li>
     <li><b>Entnahmestellen</b>, die Sie gesetzt, bearbeitet oder verifiziert haben (<code>wb_water_manual</code>, <code>wb_water_edits</code>).</li>
     <li><b>Verworfene Rückzugsflächen</b> (<code>wb_sa_dismissed</code>) und der gewählte Gemeindeteil (<code>wb_teil</code>).</li>
+    <li><b>OSM-Daten</b> (Gemeindegebiet und zuletzt geladenes Rechengebiet), <b>Offline-Karte</b> und die Dateien der App im Zwischenspeicher des Browsers (<code>wb-osm-v1</code>, <code>wb-karte-v1</code>, <code>wb-app-…</code>, ab 0.9.20).</li>
     <li>Bedieneinstellungen ohne Einsatzbezug: Reiter, Darstellung, Farbschema, ein-/ausgeklappte Leisten.</li>
   </ul>
   <h3>Löschen</h3>
@@ -120,19 +121,19 @@
     <li><b>„Fläche löschen“</b> (auf der Karte unter „Werkzeuge“): entfernt Brandfläche, Prognose und Vorschläge.</li>
     <li><b>„Protokoll leeren“</b> (Reiter „Protokoll“, zweimal tippen): entfernt alle Protokolleinträge.</li>
     <li><b>„Mitgelieferte Liste laden“</b> (Reiter „Fahrzeuge“): verwirft eine importierte Fahrzeugliste.</li>
+    <li><b>„Offline-Daten löschen“</b> (unter „Betrieb ohne Netz“): entfernt gespeicherte OSM-Daten und Offline-Karte.</li>
     <li>Alles auf einmal: Websitedaten dieser Seite im Browser löschen.</li>
   </ul>
   <p class="muted small">Ein Knopf „alle lokalen Daten löschen“, eine Verfallsfrist und eine Verschlüsselung
      wurden am 01.12.2026 <b>bewusst zurückgestellt</b> und sind dem Auftraggeber getrennt vorgelegt.</p>
   <h3>Was ohne Netz noch geht</h3>
-  <p>Ein <b>Kaltstart ohne Netz schlägt fehl</b>: Die Seite selbst wird aus dem Netz geladen.
-     Ist sie bereits geladen und das Netz fällt aus, gilt:</p>
+  <p>Ein <b>Kaltstart ohne Netz</b> gelingt ab 0.9.20, wenn die App auf diesem Gerät vorher einmal mit Netz geöffnet war. Dann gilt:</p>
   <ul>
-    <li><b>Fällt aus:</b> Kartenhintergrund (Luftbild/Karte, Kachel-Dienste), OSM-Daten über die Overpass API, Live-Wetter (Open-Meteo), Wettervorgeschichte, Online-Ortssuche (Nominatim).</li>
+    <li><b>Fällt aus:</b> Luftbild und übrige Online-Karten, neues Wetter (Open-Meteo), neue Wettervorgeschichte, Online-Ortssuche (Nominatim).</li>
+    <li><b>Nur wenn vorher geladen:</b> OSM-Daten (Brennstoff, Wege, Hydranten) und die Offline-Karte.</li>
     <li><b>Bleibt nutzbar:</b> Geländemodell (DGM1 NRW), eigener Suchindex, Rettungspunkte, mitgelieferte Fahrzeugliste, Gemeindeteile und das vollständige Rechenmodell. Prognose und Vorschläge laufen also weiter – mit Beispielwetter oder von Hand eingetragenen Werten und mit dem Ersatzbrennstoff statt der OSM-Brennstoffkarte. Jeder dieser Rückfälle wird angezeigt; es wird nichts erfunden.</li>
   </ul>
-  <p class="muted small">Offline-Fähigkeit (Zwischenspeicher der Seite) ist am 01.12.2026
-     <b>bewusst zurückgestellt</b>. Meldet der Browser „kein Netz“, erscheint oben ein Hinweis.
+  <p class="muted small">Meldet der Browser „kein Netz“, erscheint oben ein Hinweis.
      <b>Umgekehrt gilt das nicht:</b> Ein fehlender Hinweis ist kein Beleg für eine nutzbare
      Verbindung – der Browser meldet auch dann „online“, wenn nur das WLAN steht, aber kein Weg
      ins Netz führt. Deshalb zeigt die App <b>nur den Ausfall</b> an und nie „online“.</p>`;
@@ -305,6 +306,44 @@
   });
   baseLayers["Ohne Hintergrund"] = L.layerGroup();
   /*
+   * OFFLINE-KARTE (0.9.20): topografische Karte aus dem Gerätespeicher (js/offline.js), wählbar, sobald sie vollständig geladen ist.
+   * Zweimal: als eigener Hintergrund und als Ersatz UNTER dem gewählten Hintergrund, solange der nicht lädt (karteErsatz).
+   * Sie zählt nicht zu den Kacheldiensten, deren Ausfall die Kopfzeile meldet.
+   */
+  const OffKarte = L.TileLayer.extend({ getTileUrl(c) { return WbOffline.kartenUrl(c.z, c.x, c.y); } });
+  const offKarte = (b, opt) => {
+    const l = new OffKarte("", { tileSize: WbOffline.PX, minNativeZoom: WbOffline.STUFEN[0], maxNativeZoom: WbOffline.STUFEN[WbOffline.STUFEN.length - 1], maxZoom: 20,
+      bounds: [[b.south, b.west], [b.north, b.east]], attribution: `${attrDTK} (Offline-Karte)`, ...opt });
+    l._wbOffline = true;
+    return l;
+  };
+  const OFF_NAME = "Offline-Karte (Topografie)";
+  let ersatz = null, ersatzAn = false, ersatzUhr = 0;
+  map.createPane("ersatz"); map.getPane("ersatz").style.zIndex = 150; // unter den Kacheln (200)
+  function karteBereit(k) {
+    if (!k || ersatz) return;
+    ersatz = offKarte(k.bounds, { pane: "ersatz" });
+    baseLayers[OFF_NAME] = offKarte(k.bounds);
+    layerCtl.addBaseLayer(baseLayers[OFF_NAME], OFF_NAME);
+    karteErsatz();
+  }
+  function karteWeg() {
+    if (!ersatz) return;
+    if (basisName === OFF_NAME) { map.removeLayer(baseLayers[OFF_NAME]); map.addLayer(baseLayers["Luftbild NRW (DOP)"]); basisName = "Luftbild NRW (DOP)"; }
+    layerCtl.removeLayer(baseLayers[OFF_NAME]); delete baseLayers[OFF_NAME];
+    map.removeLayer(ersatz); ersatz = null; ersatzAn = false;
+    updateHeader();
+  }
+  /** Ersatzkarte zeigen, solange der gewählte Hintergrund nicht lädt. Weg erst nach 5 s ohne Störung, sonst flackert sie bei schwachem Netz. */
+  function karteErsatz() {
+    if (!ersatz) return;
+    const stoerung = basisName !== OFF_NAME && basisName !== "Ohne Hintergrund" && (S.tileErrors > 0 || S.tileStill || navigator.onLine === false);
+    const setz = (an) => { ersatzAn = an; if (an) ersatz.addTo(map); else map.removeLayer(ersatz); if (ortLayer && ortLayer.refresh) ortLayer.refresh(); updateHeader(); };
+    clearTimeout(ersatzUhr); ersatzUhr = 0;
+    if (stoerung && !ersatzAn) setz(true);
+    else if (!stoerung && ersatzAn) { if (basisName === OFF_NAME || basisName === "Ohne Hintergrund") setz(false); else ersatzUhr = setTimeout(() => setz(false), 5000); }
+  }
+  /*
    * Kachelfehler-Zähler (Fehlerbehebung 0.9.1). Bis 0.9.0 hingen die Zähler NUR an den Einträgen von
    * baseLayers. „Ohne Hintergrund“ ist aber eine reine L.layerGroup() ohne Kachel-Ereignisse: schaltete
    * man darauf, konnte S.tileErrors nie mehr auf 0 zurückgehen und die Kopfzeile zeigte dauerhaft
@@ -317,7 +356,7 @@
    */
   function tileLayersOnMap() {
     const out = [];
-    map.eachLayer((l) => { if (l && typeof l.on === "function" && typeof l.getTileUrl === "function") out.push(l); });
+    map.eachLayer((l) => { if (l && typeof l.on === "function" && typeof l.getTileUrl === "function" && !l._wbOffline) out.push(l); });
     return out;
   }
   /*
@@ -334,14 +373,14 @@
   function recountTiles() {
     const act = tileLayersOnMap();
     const still = act.some((l) => l._wbStill);
-    if (still !== S.tileStill) { S.tileStill = still; updateHeader(); }
+    if (still !== S.tileStill) { S.tileStill = still; updateHeader(); karteErsatz(); }
     // Keine Kachelebene sichtbar (z. B. „Ohne Hintergrund“): es gibt nichts, was nicht laden könnte.
-    if (!act.length) { if (S.tileErrors) { S.tileErrors = 0; updateHeader(); } return; }
+    if (!act.length) { if (S.tileErrors) { S.tileErrors = 0; updateHeader(); } karteErsatz(); return; }
     const fehler = act.reduce((n, l) => n + (l._wbTileErrors || 0), 0);
-    if (fehler !== S.tileErrors) { S.tileErrors = fehler; updateHeader(); }
+    if (fehler !== S.tileErrors) { S.tileErrors = fehler; updateHeader(); karteErsatz(); }
   }
   function watchTiles(layer) {
-    if (!layer || typeof layer.on !== "function" || typeof layer.getTileUrl !== "function" || layer._wbTileWatched) return;
+    if (!layer || typeof layer.on !== "function" || typeof layer.getTileUrl !== "function" || layer._wbTileWatched || layer._wbOffline) return;
     layer._wbTileWatched = true;
     layer._wbTileErrors = 0;
     layer.on("tileerror", () => { layer._wbTileErrors = (layer._wbTileErrors || 0) + 1; kachelUhr(layer, true); recountTiles(); });
@@ -360,7 +399,7 @@
   let basisName = "Luftbild NRW (DOP)";
   map.on("baselayerchange", (e) => {
     basisName = e.name || basisName;
-    watchTiles(e.layer); if (e.layer) e.layer._wbTileErrors = 0; S.tileErrors = 0; recountTiles(); updateHeader();
+    watchTiles(e.layer); if (e.layer) e.layer._wbTileErrors = 0; S.tileErrors = 0; recountTiles(); updateHeader(); karteErsatz();
     if (ortLayer && ortLayer.refresh) ortLayer.refresh();
   });
   /**
@@ -1121,22 +1160,37 @@
     const [lat, lon] = centroid(S.poly);
     return Grid.makeGrid(lat, lon, P.grid.halfSizeM, P.grid.cellM, CLASS_LIST).bounds;
   }
-  $("btn-osm").onclick = async () => {
+  /** OSM-Daten aus dem Gerätespeicher übernehmen (0.9.20). */
+  function osmVomGeraet(g, zusatz) {
+    setOsm(g.json, g.bounds, `Gerätespeicher, geladen am ${fmtTime(g.loadedAt)}`, g.loadedAt);
+    const tage = Math.floor((Date.now() - g.loadedAt) / 864e5);
+    $("osm-status").innerHTML += (zusatz || "") + (tage > WbOffline.OSM_ALT_TAGE ? msg("warn", `Diese OSM-Daten sind ${tage} Tage alt. Bei Netz neu laden.`) : "")
+      + '<button type="button" class="btn small" id="btn-osm-frisch">Aus dem Netz neu laden</button>';
+    $("btn-osm-frisch").onclick = () => ladeOsm(true);
+  }
+  $("btn-osm").onclick = () => ladeOsm(false);
+  /** Zuerst der Gerätespeicher: Er ist sofort da, und kein Dienst erfährt den Einsatzort. frisch = aus dem Netz. */
+  async function ladeOsm(frisch) {
     const b = domainBounds();
     if (!b) { $("osm-status").innerHTML = msg("err", "Zuerst die Brandfläche einzeichnen. Das Rechengebiet richtet sich nach ihr."); return; }
+    if (!frisch) { const g = await WbOffline.osmFuer(b); if (g) { osmVomGeraet(g); return; } }
     $("osm-status").innerHTML = msg("", "Lade OSM-Daten (Overpass) für das Rechengebiet 10 × 10 km … das kann bis zu einer Minute dauern.");
     try {
       const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 100000);
       const json = await Osm.fetchOsm(b, CFG.overpassUrl, ctl.signal);
       clearTimeout(to);
       setOsm(json, b, "Overpass API");
+      WbOffline.osmMerken(json, b);
     } catch (e) {
-      $("osm-status").innerHTML = msg("err", `OSM-Daten nicht verfügbar (${esc(e.name === "AbortError" ? "Zeitüberschreitung" : e.message)}). Es wird mit dem Ersatz-Brennstoff ohne Barrieren gerechnet.`);
+      const grund = `OSM-Daten nicht aus dem Netz geladen (${esc(e.name === "AbortError" ? "Zeitüberschreitung" : e.message)}).`;
+      const g = await WbOffline.osmFuer(b, true);
+      if (g) { osmVomGeraet(g, msg("warn", `${grund} Daten aus dem Gerätespeicher verwendet.${WbOffline.deckt(g.bounds, b) ? "" : " <b>Sie decken das Rechengebiet nur zum Teil ab.</b>"}`)); return; }
+      $("osm-status").innerHTML = msg("err", `${grund} Es wird mit dem Ersatz-Brennstoff ohne Barrieren gerechnet.`);
       Protocol.add("osm", { fehler: String(e.message || e) }); refreshProtocol();
     }
-  };
-  function setOsm(json, bounds, source) {
-    S.osm = { json, bounds, source, loadedAt: Date.now(), timestamp: json.osm3s?.timestamp_osm_base || null };
+  }
+  function setOsm(json, bounds, source, loadedAt = Date.now()) {
+    S.osm = { json, bounds, source, loadedAt, timestamp: json.osm3s?.timestamp_osm_base || null };
     const n = (json.elements || []).length;
     const wpr = Osm.waterPointsOf(json);
     const wp = wpr.waterPoints.length;
@@ -1149,6 +1203,7 @@
     // nach der ersten Prognoseberechnung.
     renderWater();
     refreshProtocol();
+    updateOffline();
   }
 
   // ---------------------------------------------------------------- Geländemodell (DGM)
@@ -3624,7 +3679,7 @@
   ortLayer = SearchUI.ortsnamenLayer(map, {
     minZoom: 12,
     obstacleSelector: `${LABEL_SEL},${FIXED_SEL},.st-group,.gs-marker,.wveh,.sx-rp-marker,.leaflet-tooltip.sx-rp-label`,
-    hatEigeneBeschriftung: () => BASIS_MIT_NAMEN.test(basisName),
+    hatEigeneBeschriftung: () => ersatzAn || BASIS_MIT_NAMEN.test(basisName),
   });
   if (searchUsable) {
     layerCtl.addOverlay(ortLayer, "Ortsnamen (eigene Daten, ab Zoom 12)");
@@ -3650,8 +3705,9 @@
     else if (S.wx && Weather.ageHours(S.wx, Date.now()) > P.weather.maxAgeH) parts.push(`Wetter älter als ${P.weather.maxAgeH} h`);
     if (S.run) parts.push(`Prognose ${S.mapShows === "B" ? "Szenario B" : S.mapShows === "AB" ? "A und B" : ""} vom ${fmtTime(S.run.finishedAt)}`);
     if (Windrose.isManual(S.windOv)) parts.push("Wind MANUELL überschrieben");
-    if (S.tileErrors) parts.push("Kartenhintergrund lädt nicht (Netz/Dienst)");
-    else if (S.tileStill) parts.push("Kartenhintergrund: Dienst antwortet nicht");
+    const ers = ersatzAn ? ", Offline-Karte wird gezeigt" : "";
+    if (S.tileErrors) parts.push(`Kartenhintergrund lädt nicht (Netz/Dienst)${ers}`);
+    else if (S.tileStill) parts.push(`Kartenhintergrund: Dienst antwortet nicht${ers}`);
     $("hdr-status").textContent = parts.join(" · ");
     tafelNeu();
   }
@@ -3786,14 +3842,195 @@
    * „online“ wäre deshalb unzuverlässig und steht bewusst nicht da.
    */
   const offlineBar = $("hdr-offline");
+  let vorsorge = { moeglich: false };
   function updateOffline() {
-    const off = navigator.onLine === false;
+    const off = navigator.onLine === false, da = [], fehlt = ["Luftbild", "neues Wetter"];
+    (vorsorge.osm || S.osm ? da : fehlt).push("OSM-Daten"); (vorsorge.karte ? da : fehlt).push("Karte");
     offlineBar.hidden = !off;
-    if (off) offlineBar.textContent = "KEIN NETZ: Kartenhintergrund, OSM-Daten, Live-Wetter und Vorgeschichte stehen nicht zur Verfügung. Prognose, Suche, Geländemodell und Fahrzeugliste arbeiten weiter (Reiter „Quellen“).";
+    if (off) offlineBar.textContent = `KEIN NETZ. Nicht verfügbar: ${fehlt.join(", ")}.${da.length ? ` Vom Gerät: ${da.join(", ")}.` : ""} Prognose, Suche, Geländemodell und Fahrzeugliste arbeiten weiter.`;
+    karteErsatz();
   }
   window.addEventListener("online", updateOffline);
   window.addEventListener("offline", updateOffline);
   updateOffline();
+
+  /*
+   * BETRIEB OHNE NETZ (0.9.20, Auftrag 27.12.2026). Start ohne Netz: sw.js. Daten auf Vorrat: js/offline.js.
+   */
+  const SW_GEHT = !ARTIFACT && "serviceWorker" in navigator && window.isSecureContext;
+  let swFehler = "", vorsorgeLauf = null;
+  function vorsorgeHtml() {
+    if (!vorsorge.moeglich) return msg("warn", "In diesem Browser oder über diese Adresse nicht möglich. Nötig sind eine https-Adresse und ein normales Fenster (nicht privat).");
+    const z = (ok, name, t) => `<li class="${ok ? "da" : "fehlt"}"><b>${ok ? "✓" : "✗"} ${name}:</b> ${t}</li>`;
+    const alt = (t) => Math.floor((Date.now() - t) / 864e5);
+    const o = vorsorge.osm, k = vorsorge.karte, wx = S.wx && S.wx.kind === "live" ? S.wx : null;
+    return `<ul class="vorsorge">
+      ${z(vorsorge.app, "App", vorsorge.app ? `startet ohne Netz (Version ${esc(P.version)})` : swFehler ? `nicht gespeichert (${esc(swFehler)})` : "wird noch gespeichert, bitte kurz warten")}
+      ${z(o, "OSM-Daten", o ? `Gemeinde und Umgebung, geladen am ${fmtTime(o.loadedAt)}${alt(o.loadedAt) > WbOffline.OSM_ALT_TAGE ? `, <b>${alt(o.loadedAt)} Tage alt, neu laden</b>` : ""}` : "fehlen. Ohne sie rechnet die App ohne Brennstoffkarte, Wege und Hydranten.")}
+      ${z(k, "Karte", k ? `topografische Karte, geladen am ${fmtTime(k.loadedAt)}` : "fehlt. Ohne sie bleibt der Hintergrund leer, Ortsnamen und Geländeschummerung gehen trotzdem.")}
+      ${z(wx, "Wetter", wx ? `zuletzt geladen am ${fmtTime(wx.fetchedAt)}, reicht höchstens bis ${fmtTime(wx.rows[wx.rows.length - 1].t)}` : "nicht geladen. Vor dem Ausrücken „Wetter laden“ (Reiter „Lage“).")}
+    </ul>${vorsorge.fehler ? msg("err", esc(vorsorge.fehler)) : ""}`;
+  }
+  async function vorsorgeNeu() {
+    vorsorge = await WbOffline.stand();
+    if (ARTIFACT) vorsorge = { moeglich: false };
+    $("off-stand").innerHTML = vorsorgeHtml();
+    $("btn-off-laden").disabled = !vorsorge.moeglich;
+    $("btn-off-laden").textContent = vorsorgeLauf ? "Abbrechen" : vorsorge.osm && vorsorge.karte ? "OSM-Daten und Karte erneuern" : "Für den Betrieb ohne Netz laden";
+    $("btn-off-weg").disabled = !vorsorge.moeglich || !!vorsorgeLauf;
+    if (vorsorge.karte) karteBereit(vorsorge.karte); else if (!vorsorgeLauf) karteWeg();
+    updateOffline();
+  }
+  $("btn-off-laden").onclick = async () => {
+    if (vorsorgeLauf) { vorsorgeLauf.abort(); return; }
+    await S.demPromise;
+    if (!S.dem) { $("off-lauf").innerHTML = msg("err", "Das Geländemodell fehlt, daraus ergibt sich das Gebiet. Seite neu laden."); return; }
+    vorsorgeLauf = new AbortController();
+    const signal = vorsorgeLauf.signal, b = WbOffline.gebiet(S.dem.meta), beide = !!(vorsorge.osm && vorsorge.karte), fehler = [];
+    const melde = (t) => { $("off-lauf").innerHTML = msg("", esc(t)); };
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch { /* freiwillig */ }
+    await vorsorgeNeu();
+    // Erst OSM: Davon hängt die Prognose ab, von der Karte nur die Anzeige. Was schon da ist, wird nur beim Erneuern ersetzt.
+    if (beide || !vorsorge.osm) {
+      try {
+        await WbOffline.osmLaden(b, async (t, sig) => {
+          const c = new AbortController(), weg = () => c.abort(), uhr = setTimeout(weg, 100000);
+          sig.addEventListener("abort", weg);
+          try { return await Osm.fetchOsm(t, CFG.overpassUrl, c.signal); } catch (e) { throw e.name === "AbortError" ? new Error("Zeitüberschreitung") : e; } finally { clearTimeout(uhr); sig.removeEventListener("abort", weg); }
+        }, { melde, signal });
+      } catch (e) { fehler.push(`OSM-Daten: ${e.message}`); }
+    }
+    if (!signal.aborted && (beide || !vorsorge.karte)) try { await WbOffline.karteLaden(b, { melde, signal, neu: beide }); } catch (e) { fehler.push(`Karte: ${e.message}`); }
+    const ab = signal.aborted;
+    vorsorgeLauf = null;
+    await vorsorgeNeu();
+    $("off-lauf").innerHTML = ab ? msg("warn", "Abgebrochen. Bereits geladene Kartenbilder bleiben, der nächste Versuch setzt dort fort.")
+      : fehler.length ? msg("err", `Nicht vollständig:<br>${fehler.map(esc).join("<br>")}`) : msg("ok", "Geladen. Zur Probe: Flugmodus einschalten, App schließen und neu öffnen.");
+    Protocol.add("offline_vorsorge", { ergebnis: ab ? "abgebrochen" : fehler.length ? fehler : "vollständig", osm: !!vorsorge.osm, karte: !!vorsorge.karte }); refreshProtocol();
+  };
+  $("btn-off-weg").onclick = async () => {
+    await WbOffline.loeschen(); await vorsorgeNeu();
+    $("off-lauf").innerHTML = msg("", "OSM-Daten und Offline-Karte gelöscht. Die App selbst startet weiter ohne Netz.");
+    Protocol.add("offline_vorsorge", { ergebnis: "gelöscht" }); refreshProtocol();
+  };
+  document.querySelector('.tab[data-tab="info"]').addEventListener("click", () => vorsorgeNeu());
+  if (SW_GEHT) {
+    const neueVersion = (reg) => {
+      const b = $("hdr-update");
+      b.hidden = false;
+      b.onclick = () => {
+        if (S.run && b.dataset.sicher !== "1") { b.dataset.sicher = "1"; b.textContent = "Prognose geht verloren – erneut tippen"; setTimeout(() => { b.dataset.sicher = ""; b.textContent = "Neue Version: jetzt laden"; }, 5000); return; }
+        navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+        if (reg.waiting) reg.waiting.postMessage("aktivieren"); else location.reload();
+      };
+    };
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) neueVersion(reg);
+      const folge = (w) => w && w.addEventListener("statechange", () => {
+        if (w.state === "installed" && navigator.serviceWorker.controller) neueVersion(reg);
+        if (w.state === "redundant" && !navigator.serviceWorker.controller) { swFehler = "Laden gescheitert, bitte mit Netz neu öffnen"; vorsorgeNeu(); }
+      });
+      folge(reg.installing);
+      reg.addEventListener("updatefound", () => folge(reg.installing));
+      // Das Board läuft tagelang ohne Neustart: stündlich und nach jeder Rückkehr ins Netz nachsehen
+      const schau = () => reg.update().catch(() => {});
+      setInterval(schau, 3600000); window.addEventListener("online", schau);
+    }).catch((e) => { swFehler = e.message; vorsorgeNeu(); });
+    navigator.serviceWorker.addEventListener("controllerchange", () => vorsorgeNeu());
+  }
+
+  /*
+   * LAGE SICHERN UND ÖFFNEN (0.9.20, js/lagedatei.js): Eingaben der Lage als Datei, für ein zweites Gerät oder den nächsten Tag.
+   */
+  $("btn-lage-sichern").hidden = ARTIFACT;
+  $("btn-lage-sichern").onclick = async () => {
+    const st = $("lage-status");
+    if (!S.poly) { st.innerHTML = msg("err", "Es gibt keine Brandfläche, also keine Lage zum Sichern."); return; }
+    try {
+      const [lat, lon] = centroid(S.poly);
+      const fh = FP && S.fhOpt.enabled ? FuelHistory.loadCache(window.localStorage, FP, lat, lon, S.fhOpt.pastDays) : null;
+      const daten = {
+        poly: S.poly, polyCircle: S.polyCircle, wx: S.wx, overrides: S.overrides, windOv: S.windOv,
+        manualWater: S.manualWater, waterEdits: S.waterEdits, dismissed: S.saState.dismissed,
+        fahrzeuge: S.manual ? S.manual.store.all.map((r) => ({ id: r.id, label: r.label, lat: r.lat, lon: r.lon, locked: !!r.locked })) : [],
+        einstellungen: { brennstoff: selFuel.value, teil: S.teilMode, maxAnf: S.maxAnf, tw: S.tw },
+        osm: S.osm ? { json: S.osm.json, bounds: S.osm.bounds, loadedAt: S.osm.loadedAt } : null,
+        vorgeschichte: fh ? { rows: fh.rows, fetchedAt: fh.fetchedAt, source: fh.source, kind: fh.kind, tage: S.fhOpt.pastDays, lat, lon } : null,
+      };
+      const { blob, endung } = await LageDatei.packen(LageDatei.bauen(daten, { version: P.version, now: Date.now() }));
+      const a = document.createElement("a"), d = new Date(), zz = (n) => String(n).padStart(2, "0");
+      a.download = `lage_${d.getFullYear()}-${zz(d.getMonth() + 1)}-${zz(d.getDate())}_${zz(d.getHours())}-${zz(d.getMinutes())}.${endung}`;
+      a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      st.innerHTML = msg("ok", `Gesichert: ${esc(a.download)} (${fmtNum(blob.size / 1e6, 1)} MB${S.osm ? ", mit OSM-Daten" : ", <b>ohne OSM-Daten</b>"}). Die Datei enthält Einsatzdaten: nur an Berechtigte weitergeben.`);
+      Protocol.add("lage_gesichert", { datei: a.download, osm: !!S.osm }); refreshProtocol();
+    } catch (e) { st.innerHTML = msg("err", `Sichern fehlgeschlagen: ${esc(e.message)}`); console.error(e); }
+  };
+  $("file-lage").addEventListener("change", async (ev) => {
+    const f = ev.target.files[0], st = $("lage-status");
+    if (!f) return;
+    try {
+      const { fehler, lage, hinweise } = LageDatei.pruefen(await LageDatei.entpacken(f), { now: Date.now(), version: P.version });
+      if (fehler) { st.innerHTML = msg("err", esc(fehler)); return; }
+      const ohne = lage.fahrzeuge.filter((r) => !S.vehicles.some((v) => v.id === r.id));
+      if (ohne.length) hinweise.push(`${ohne.length} von Hand gesetzte(s) Fahrzeug(e) fehlen in der Fahrzeugliste dieses Geräts und werden weggelassen: ${ohne.slice(0, 5).map((r) => r.label).join(", ")}${ohne.length > 5 ? " …" : ""}.`);
+      const wind = windAusLage(lage);
+      $("lage-inhalt").innerHTML = `<ul>
+        <li><b>Gesichert am ${fmtTime(lage.erstellt)}</b></li>
+        <li>Brandfläche ca. ${fmtNum(polyAreaHa(lage.poly), 2)} ha</li>
+        <li>Wetter: ${lage.wx ? `${lage.wx.kind === "sample" ? "<b>BEISPIELDATEN</b>" : esc(lage.wx.source)}, abgerufen ${fmtTime(lage.wx.fetchedAt)}` : "nicht enthalten"}${Object.keys(lage.overrides).length ? `; <b>überschrieben:</b> ${Object.keys(lage.overrides).map(labelOf).join(", ")}` : ""}</li>
+        ${Windrose.isManual(wind) ? `<li>Wind: ${esc(Windrose.overrideText(wind))}</li>` : ""}
+        <li>OSM-Daten: ${lage.osm ? `geladen am ${fmtTime(lage.osm.loadedAt)}` : "nicht enthalten"}</li>
+        <li>Von Hand gesetzt: ${lage.manualWater.length} Entnahmestellen, ${lage.fahrzeuge.length - ohne.length} Fahrzeuge</li></ul>
+        ${hinweise.map((h) => msg("warn", esc(h))).join("")}
+        ${S.poly ? msg("warn", "<b>Die jetzige Lage auf diesem Gerät wird ersetzt.</b> Wird sie noch gebraucht, vorher sichern.") : ""}
+        <p class="muted small">Nicht enthalten: Prognose und Vorschläge (werden neu gerechnet, ab jetzt), Fahrzeugliste, Protokoll, auf der Karte verschobene Vorschläge.</p>`;
+      $("btn-lage-uebernehmen").onclick = async () => { $("modal-lage").hidden = true; await uebernimmLage(lage, f.name); };
+      $("modal-lage").hidden = false;
+      $("btn-lage-uebernehmen").focus();
+    } catch (e) { st.innerHTML = msg("err", `Öffnen fehlgeschlagen: ${esc(e.message)}`); } finally { ev.target.value = ""; }
+  });
+  $("btn-lage-abbruch").onclick = () => { $("modal-lage").hidden = true; };
+  function windAusLage(l) {
+    const o = { ...Windrose.emptyOverride(), dirDeg: l.wind.dirDeg, kmh: l.wind.kmh, gustKmh: l.wind.gustKmh, schedule: Windrose.normalizeSchedule(l.wind.schedule), changedAt: l.erstellt, quelle: "Lage-Datei" };
+    o.manual = Windrose.isManual(o);
+    return o;
+  }
+  async function uebernimmLage(l, datei) {
+    recalc.cancel(); setMode(null);
+    $("btn-clear").onclick(); // Prognose, Vorschläge und Kartenebenen der alten Lage weg
+    S.osm = null; $("osm-status").innerHTML = "";
+    S.wx = l.wx; if (l.wx) store.set("wb_wx", l.wx); else store.del("wb_wx");
+    S.overrides = l.overrides; store.set("wb_overrides", l.overrides);
+    for (const k of OV_KEYS) $(`ov-${k}`).value = l.overrides[k] ?? "";
+    S.windOv = windAusLage(l); if (S.windCtl) S.windCtl.set(S.windOv);
+    S.manualWater = l.manualWater; store.set("wb_water_manual", l.manualWater);
+    S.waterEdits = l.waterEdits; store.set("wb_water_edits", l.waterEdits);
+    S.saState.dismissed = l.dismissed; store.set("wb_sa_dismissed", l.dismissed);
+    const e = l.einstellungen;
+    if ([...selFuel.options].some((o) => o.value === e.brennstoff)) { selFuel.value = e.brennstoff; store.set("wb_fuel_fallback", e.brennstoff); }
+    if ([...$("sel-teil").options].some((o) => o.value === e.teil)) { $("sel-teil").value = e.teil; S.teilMode = e.teil; store.set("wb_teil", e.teil); }
+    if (e.maxAnf) { S.maxAnf = e.maxAnf; $("inp-maxanf").value = e.maxAnf; store.set("wb_maxanf", e.maxAnf); }
+    Object.assign(S.tw, e.tw); store.set("wb_tw", S.tw); syncTwControls();
+    S.poly = l.poly; S.polyCircle = l.polyCircle;
+    if (S.manual) {
+      S.manual.store.load(l.fahrzeuge.map((r) => ({ ...r, vehicle: S.vehicles.find((v) => v.id === r.id), manual: true, lineId: null, task: "von Hand gesetzt", at: l.erstellt })).filter((r) => r.vehicle));
+      S.manual.recheck();
+    }
+    savePoly(`Brandfläche aus Lage-Datei „${datei}“ übernommen`);
+    if (l.osm) { setOsm(l.osm.json, l.osm.bounds, `Lage-Datei, geladen am ${fmtTime(l.osm.loadedAt)}`, l.osm.loadedAt); WbOffline.osmMerken(l.osm.json, l.osm.bounds, l.osm.loadedAt); }
+    renderWx(); renderWater(); renderManualList(); renderVehicles(); updateTeilStatus();
+    if (l.vorgeschichte && FP) {
+      const v = l.vorgeschichte;
+      FuelHistory.saveCache(window.localStorage, FP, v, v.lat, v.lon, v.tage);
+      setFhOpt({ enabled: true, pastDays: v.tage, manual: null });
+      await ladeVorgeschichte(false);
+    } else { S.fh = null; if (fhUi) fhUi.setState(null); renderFhHint(); }
+    Protocol.add("lage_geladen", { datei, gesichert: new Date(l.erstellt).toISOString(), wetter_abgerufen: l.wx ? new Date(l.wx.fetchedAt).toISOString() : null, osm: !!l.osm, fahrzeuge: l.fahrzeuge.length, entnahmestellen: l.manualWater.length });
+    refreshProtocol(); updateHeader();
+    $("lage-status").innerHTML = msg("ok", `Lage vom ${fmtTime(l.erstellt)} übernommen. <b>Jetzt „Prognose berechnen“</b> (Reiter „Lage“).`);
+    mapNote("Lage übernommen. Jetzt Prognose berechnen.", 8000);
+  }
   $("hdr-version").textContent = `Version ${P.version}`;
   if (window.WB_VERSION && window.WB_VERSION !== P.version) $("hdr-status").textContent = `Versionskonflikt: Seite ${window.WB_VERSION}, Parameter ${P.version} – Seite neu laden.`;
   syncTwControls();
@@ -3820,6 +4057,7 @@
   if (store.get("wb_board", false)) setBoard(true, false);
   loadGrenzen().then(() => updateTeilStatus());
   initDem();
+  vorsorgeNeu();
   S.demPromise.then(syncTwControls);
   // Ausdehnung des Geländemodells an die Suche geben (Warnung bei Koordinaten außerhalb des DGM)
   S.demPromise.then(() => { if (S.dem) Search.configure({ demBbox: [S.dem.meta.south, S.dem.meta.west, S.dem.meta.north, S.dem.meta.east] }); });

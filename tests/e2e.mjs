@@ -82,6 +82,9 @@ function synthOsm(lat0, lon0) {
 }
 
 const browser = await chromium.launch();
+// 0.9.20: ohne Service Worker, sonst liefe die Umleitung externer Abrufe (route) an ihm vorbei. Mit Service Worker prüft tests/offline-e2e.mjs.
+const neuerKontext = browser.newContext.bind(browser);
+browser.newContext = (o = {}) => neuerKontext({ serviceWorkers: "block", ...o });
 const consoleErrors = [], blocked = new Set();
 // Neue Seite mit blockierten externen Diensten; optional DGM-Dateien als fehlend (404) simulieren
 async function newPage(opts = {}) {
@@ -3155,7 +3158,7 @@ try {
       check("0.9.2 (4): Reiter „Grenzen“ legt offen, was auf dem Gerät gespeichert bleibt, und nennt die Löschwege",
         g.sichtbar && /auf diesem Gerät/.test(g.text) && /wb_protokoll_v1/.test(g.text)
         && /Fläche löschen/.test(g.text) && /Protokoll leeren/.test(g.text) && /Mitgelieferte Liste laden/.test(g.text)
-        && /zurückgestellt/.test(g.text) && /Einsatzdaten bleiben auf diesem Gerät/.test(g.limits),
+        && /Offline-Daten löschen/.test(g.text) && /Einsatzdaten bleiben auf diesem Gerät/.test(g.limits),
         g.text.replace(/\s+/g, " ").slice(0, 150));
       check("0.9.2 (5): Trennung „geht ohne Netz“ / „geht nicht“ steht im Reiter „Grenzen“ und im Modellgrenzen-Dialog",
         /Kaltstart ohne Netz/.test(g.text) && /Bleibt nutzbar/.test(g.text) && /Fällt aus/.test(g.text)

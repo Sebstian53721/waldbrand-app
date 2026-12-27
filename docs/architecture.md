@@ -330,6 +330,17 @@ Auftrag vom 25.12.2026. Messwerte: [assumptions.md](assumptions.md), Abschnitt �
 | Manueller Wind | eingeklapptes Windfeld wieder vor der Leiste (z 1000) | Marke an den unteren Rand, Marke in die Leiste | „manuell überschrieben“ muss immer zu sehen sein. Am unteren Rand läge sie auf dem Handy quer auf der Quellenangabe. |
 | Fortschritt der Neuberechnung | **neben** dem Windfeld (`.wb-wind-progress`, absolut am Bedienelement) | im Feld (bis 0.9.15), im Klappknopf | Im Feld machte er es rund 65 px höher: Der Pfeil wanderte, auf dem Handy geriet die Marke unter die Knöpfe. Im Klappknopf könnte ein Tippen zum Öffnen die Rechnung abbrechen. |
 
+## Betrieb ohne Netz (0.9.20)
+
+| Speicher (Cache Storage) | Inhalt | Lebensdauer |
+|---|---|---|
+| `wb-app-<Version>` | alle Dateien der App, geladen von `sw.js`; vollständig oder gar nicht | bis zur nächsten Version |
+| `wb-osm-v1` | OSM-Daten des Vorsorgegebiets in vier Teilen, dazu der letzte Abruf von Hand | bis „Offline-Daten löschen“ |
+| `wb-karte-v1` | Kartenbilder des WMS unter ihrer Originaladresse | bis „Offline-Daten löschen“ |
+
+`js/offline.js` schreibt, `sw.js` liefert App und Kartenbilder aus. Die Zusammenführung der OSM-Teile stellt die Reihenfolge von Overpass her, weil
+bei gleichrangigen Flächen die spätere gewinnt. Tests: `tests/offline.test.mjs` und `tests/offline-e2e.mjs` (mit Service Worker, Server abgeschaltet).
+
 ## Laufzeit (gemessen im Test, Chromium in der Sandbox)
 
 0.4.0 mit Geländewind (Node, 24 + 1 Läufe, 400 × 400 Zellen, hügeliges Gelände): 0,5–1,1 s (ohne Geländewind 0,13–0,42 s); Vorbereitung der Geländefelder ca. 70–90 ms je Raster. Im Browser-E2E ca. 0,7–0,8 s je Prognose.

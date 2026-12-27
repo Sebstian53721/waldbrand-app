@@ -1053,7 +1053,7 @@ test("Version einheitlich (params.js, index.html-Loader, package.json) und alle 
   // kommt aus seinem src (Cache-Busting) und steht zusätzlich sichtbar in der Kopfzeile.
   const v = html.match(/<script src="loader\.js\?v=([^"]+)"><\/script>/)[1];
   const vKopf = html.match(/id="hdr-version">Version ([^<]+)</)[1].trim();
-  assert.equal(P.version, "0.9.19-prototyp");
+  assert.equal(P.version, "0.9.20-prototyp");
   assert.equal(v, P.version); assert.equal(vKopf, P.version); assert.equal(pkg.version, P.version);
   assert.match(html, /TESTVERSION – nicht für den Einsatz/);
   const man = JSON.parse(html.match(/<script type="application\/json" id="wb-manifest">([\s\S]*?)<\/script>/)[1]);
@@ -1198,7 +1198,7 @@ test("0.9.2 (4): Hinweis auf lokale Speicherung und Betrieb ohne Netz vorhanden 
   // Der ausführliche Abschnitt nennt Protokoll, Löschwege und die Trennung online/offline
   const g = app.match(/const GERAET_HTML = `([\s\S]*?)`;/)[1];
   for (const t of ["wb_protokoll_v1", "Fläche löschen", "Protokoll leeren", "Mitgelieferte Liste laden",
-    "Kaltstart ohne Netz", "Bleibt nutzbar", "Fällt aus", "zurückgestellt"]) {
+    "Kaltstart ohne Netz", "Bleibt nutzbar", "Fällt aus", "Nur wenn vorher geladen", "wb-osm-v1", "Offline-Daten löschen"]) {
     assert.ok(g.includes(t), `Abschnitt „Daten auf diesem Gerät“ ohne „${t}“`);
   }
   // Keine Anzeige „online“ – nur der Ausfall wird gemeldet (navigator.onLine ist nur negativ verlässlich)
