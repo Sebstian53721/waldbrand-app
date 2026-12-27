@@ -2,7 +2,7 @@
 
 > **TESTVERSION – nicht für den Einsatz.** **Modellprognose, unvalidiert. Keine Handlungsanweisung. Entscheidung und Verantwortung liegen bei der Einsatzleitung.**
 
-Veröffentlicht (Test) unter <https://sfelske3006-stack.github.io/waldbrand-app/> (GitHub Pages, Unterpfad `/waldbrand-app/`; alle Pfade relativ).
+Veröffentlicht (Test) unter <https://sebstian53721.github.io/waldbrand-app/> (GitHub Pages, Unterpfad `/waldbrand-app/`; alle Pfade relativ).
 
 Browser-App für Einsatzleiter bei Vegetations- und Waldbränden: Brandfläche einzeichnen, Wetter laden oder vor Ort eingeben, Ausbreitung für 1/2/4/6 h mit Unsicherheitsband berechnen, einfache Vorschläge für Riegelstellungen und Fahrzeugstandorte, dazu eine Simulation der Löschwasserversorgung (Pufferbecken, Förderstrecke, Pendelverkehr) und Vorschläge für Rückzugsflächen mit Fluchtwegen je Fahrzeug. Wind und Fahrzeugstandorte lassen sich direkt auf der Karte ändern (drehbarer Windpfeil, Fahrzeuge per Drag & Drop). Seit 0.9.0 wird zusätzlich die **Vorgeschichte des Wetters** (30–60 Tage) ausgewertet: Brennstofffeuchte je Stunde, Fire Weather Index (FFMC/DMC/DC/ISI/BUI/FWI) und eine Trockenheitsampel, die in die Prognose eingeht. Die gesamte Rechnung läuft im Browser, ein Server ist nicht nötig.
 
