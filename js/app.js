@@ -49,6 +49,7 @@
     sug: null, sugState: { locked: new Map(), excluded: new Set() }, sugCtx: null, rollen: null,
     manualWater: store.get("wb_water_manual", []), waterEdits: store.get("wb_water_edits", {}),
     tileErrors: 0,
+    tileStill: false, // Kacheldienst antwortet gar nicht (0.9.19)
     dem: null, demError: null, demPromise: null, shadeBuilt: false,
     tw: Object.assign({ wind: P.terrain.wind.enabled, moisture: P.terrain.moisture.enabled }, store.get("wb_tw", {})),
     twLayer: store.get("wb_twlayer", false), twHour: 0,
@@ -319,8 +320,21 @@
     map.eachLayer((l) => { if (l && typeof l.on === "function" && typeof l.getTileUrl === "function") out.push(l); });
     return out;
   }
+  /*
+   * Schweigender Kacheldienst (0.9.19): Antwortet der Dienst gar nicht, feuert Leaflet minutenlang kein „tileerror“, die Karte blieb ohne
+   * Erklärung grau. Fehlen Kacheln und kommt KACHEL_STILL_MS lang keine an, gilt die Ebene als still; die nächste Kachel hebt das auf.
+   */
+  const KACHEL_STILL_MS = 10000; // [A]
+  const kachelnOffen = (l) => map.hasLayer(l) && Object.values(l._tiles || {}).some((t) => t.current && !t.loaded);
+  function kachelUhr(l, neu) {
+    if (neu) { clearTimeout(l._wbUhr); l._wbUhr = 0; l._wbStill = false; }
+    if (l._wbUhr || l._wbStill || !kachelnOffen(l)) return;
+    l._wbUhr = setTimeout(() => { l._wbUhr = 0; l._wbStill = kachelnOffen(l); recountTiles(); }, KACHEL_STILL_MS);
+  }
   function recountTiles() {
     const act = tileLayersOnMap();
+    const still = act.some((l) => l._wbStill);
+    if (still !== S.tileStill) { S.tileStill = still; updateHeader(); }
     // Keine Kachelebene sichtbar (z. B. „Ohne Hintergrund“): es gibt nichts, was nicht laden könnte.
     if (!act.length) { if (S.tileErrors) { S.tileErrors = 0; updateHeader(); } return; }
     const fehler = act.reduce((n, l) => n + (l._wbTileErrors || 0), 0);
@@ -330,8 +344,11 @@
     if (!layer || typeof layer.on !== "function" || typeof layer.getTileUrl !== "function" || layer._wbTileWatched) return;
     layer._wbTileWatched = true;
     layer._wbTileErrors = 0;
-    layer.on("tileerror", () => { layer._wbTileErrors = (layer._wbTileErrors || 0) + 1; recountTiles(); });
-    layer.on("tileload", () => { layer._wbTileErrors = 0; recountTiles(); });
+    layer.on("tileerror", () => { layer._wbTileErrors = (layer._wbTileErrors || 0) + 1; kachelUhr(layer, true); recountTiles(); });
+    layer.on("tileload", () => { layer._wbTileErrors = 0; kachelUhr(layer, true); recountTiles(); });
+    layer.on("tileloadstart", () => setTimeout(() => kachelUhr(layer), 0)); // danach erst steht die Kachel in der Liste der Ebene
+    layer.on("remove", () => kachelUhr(layer, true));
+    kachelUhr(layer);
   }
   for (const layer of Object.values(baseLayers)) watchTiles(layer);
   // Auch Overlays, die später hinzukommen (Schummerung, Rettungspunkte, Kachel-Overlays der Module)
@@ -3634,6 +3651,7 @@
     if (S.run) parts.push(`Prognose ${S.mapShows === "B" ? "Szenario B" : S.mapShows === "AB" ? "A und B" : ""} vom ${fmtTime(S.run.finishedAt)}`);
     if (Windrose.isManual(S.windOv)) parts.push("Wind MANUELL überschrieben");
     if (S.tileErrors) parts.push("Kartenhintergrund lädt nicht (Netz/Dienst)");
+    else if (S.tileStill) parts.push("Kartenhintergrund: Dienst antwortet nicht");
     $("hdr-status").textContent = parts.join(" · ");
     tafelNeu();
   }

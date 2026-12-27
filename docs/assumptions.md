@@ -2770,3 +2770,11 @@ Auftrag vom 26.12.2026. Angaben des Auftraggebers: PC oder Laptop am Board, lesb
 - Wachen und ihr Grundschutzfahrzeug weichen anderen Beschriftungen nicht aus. In voller Lage kann ein solches Schild am Board teilweise verdeckt sein.
 - Das Wetter auf der Lagetafel ist die erste Stunde der geladenen Daten, die Uhrzeit steht dabei.
 - Nachgestellt in Chromium mit 1536, 1920, 2560 und 3840 px Breite. Kein echtes Board, keine Stiftbedienung und kein Luftbild geprüft.
+
+# Neu in 0.9.19: Hinweis bei schweigendem Kartendienst
+
+| Regel | Wert | Status |
+|---|---|---|
+| Kartendienst gilt als still | Kacheln fehlen im Ausschnitt und 10 s lang kommt keine an | `[A]` |
+
+Ein langsamer Dienst, der wenigstens alle 10 s eine Kachel liefert, löst keinen Hinweis aus.

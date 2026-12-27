@@ -1,4 +1,4 @@
-# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.18-prototyp)
+# Waldbrand-Lagebild Neunkirchen-Seelscheid (Prototyp, Version 0.9.19-prototyp)
 
 > **TESTVERSION – nicht für den Einsatz.** **Modellprognose, unvalidiert. Keine Handlungsanweisung. Entscheidung und Verantwortung liegen bei der Einsatzleitung.**
 
@@ -74,6 +74,13 @@ Google Maps (optional): In `config.js` `googleMapsApiKey` eintragen. Erst dann e
 11. **Szenario B** (z. B. „Wind aus 270°“) neben A vergleichen; der Vergleich zeigt zusätzlich eine Kennzahlentabelle mit Differenzen und kann **A und B gleichzeitig** zeichnen (durchgezogen/gestrichelt, ohne Farbe unterscheidbar).
 12. **Protokoll**: lokale Hash-Kette (SHA-256), Export als JSON und GeoJSON.
 13. **Drucken / PDF** (Reiter „Protokoll“, auch Strg+P): Blatt 1 zeigt den eingestellten Kartenausschnitt mit Legende, dahinter folgt eine Einsatzübersicht mit Uhrzeiten, danach alle Abschnitte. Vorher die Karte so einstellen, wie sie gedruckt werden soll.
+
+## Änderungen in Version 0.9.19
+
+- **Fehler behoben:** Antwortet der Kartendienst gar nicht, blieb der Hintergrund bisher ohne Erklärung grau. Jetzt steht nach 10 Sekunden
+  „Kartenhintergrund: Dienst antwortet nicht“ in der Kopfzeile. Der Hinweis verschwindet, sobald wieder Bilder ankommen.
+- Neue Web-Adresse nach dem Kontoumzug, siehe oben. Gespeicherte Daten (Fahrzeugliste, Lage) hängt der Browser an die alte Adresse, sie
+  erscheinen unter der neuen nicht von selbst.
 
 ## Änderungen in Version 0.9.18
 

@@ -4560,6 +4560,26 @@ try {
   check("Testablauf 0.9.18 Board-Ansicht", false, e.message);
 }
 
+// ------------------------------------------------------------------ 0.9.19 Schweigender Kacheldienst
+// Befund an der veröffentlichten Seite (27.12.2026): Der Luftbilddienst nahm Anfragen an und antwortete nie; die Kopfzeile sagte nichts.
+try {
+  const pg = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); let modus = "still"; const wartend = [];
+  const bild = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await pg.route("**/*", (r) => { if (/^(localhost|127\.0\.0\.1)$/.test(new URL(r.request().url()).hostname)) return r.continue(); if (r.request().resourceType() !== "image") return r.abort(); if (modus === "still") { wartend.push(r); return; } return r.fulfill({ contentType: "image/png", body: bild }); });
+  await pg.goto("http://localhost:8099/", { waitUntil: "domcontentloaded" }); await pg.check("#chk-ack"); await pg.click("#btn-ack");
+  const kopf = () => pg.evaluate(() => /Dienst antwortet nicht/.test(document.getElementById("hdr-status").textContent));
+  await pg.waitForTimeout(3000); const frueh = await kopf(); await pg.waitForTimeout(9000); const spaet = await kopf();
+  modus = "bild"; for (const r of wartend.splice(0)) await r.fulfill({ contentType: "image/png", body: bild }).catch(() => {}); await pg.waitForTimeout(800); const wieder = await kopf();
+  await pg.waitForTimeout(10500); const ruhig = await kopf();
+  modus = "still"; await pg.evaluate(() => window.__wb.map.setZoom(window.__wb.map.getZoom() + 1, { animate: false })); await pg.waitForTimeout(11500); const nochmal = await kopf();
+  await pg.evaluate(() => { [...document.querySelectorAll(".leaflet-control-layers-base label")].find((l) => /Ohne Hintergrund/.test(l.textContent)).querySelector("input").click(); }); await pg.waitForTimeout(400); const ohne = await kopf();
+  check("0.9.19 Schweigender Kacheldienst: Hinweis nach 10 s, nicht früher; verschwindet mit der ersten Kachel, kommt ohne Grund nicht wieder, erscheint beim nächsten Ausfall erneut und nicht bei „Ohne Hintergrund“",
+    [frueh, spaet, wieder, ruhig, nochmal, ohne].map(Number).join("") === "010010", [frueh, spaet, wieder, ruhig, nochmal, ohne].map(Number).join(""));
+  await pg.context().close();
+} catch (e) {
+  check("Testablauf 0.9.19 Kacheldienst", false, e.message);
+}
+
 // Die CSP-Meldungen stammen aus der GEWOLLTEN Gegenprobe in Abschnitt 0.9.3 (C): ein nicht
 // erlaubter Host muss blockiert werden, und genau das meldet der Browser in der Konsole.
 const explainable = consoleErrors.filter((t) => /ERR_BLOCKED_BY_CLIENT|Failed to load resource|net::ERR|Content Security Policy|Refused to connect/.test(t));
